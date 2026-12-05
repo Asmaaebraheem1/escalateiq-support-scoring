@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>كلمة مرور جديدة — EscalateIQ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <main class="auth-wrap">
+    <section class="auth-main">
+      <h1>كلمة مرور جديدة</h1>
+      <p class="muted">اختار كلمة مرور 8 حروف على الأقل، ومختلفة عن القديمة.</p>
+      {% include 'partials/flash.html' %}
+      <form method="post" class="col" style="margin-top:20px;gap:14px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="col" style="gap:6px">
+          <span class="small bold">كلمة المرور الجديدة</span>
+          <input class="input" type="password" name="password" minlength="8" required autofocus>
+        </label>
+        <button class="btn primary" type="submit">حفظ</button>
+      </form>
+      <p class="small muted" style="margin-top:16px"><a class="link" href="{{ url_for('auth.login') }}">رجوع للدخول</a></p>
+    </section>
+    <aside class="auth-side">
+      <h2 style="color:#fff">بعد الحفظ</h2>
+      <p style="color:#9FB3C2">كل الجلسات القديمة بتفضل شغالة لحد ما تخلص مدتها. لو شاكك في حد، غيّر كلمة المرور تاني من صفحة الحساب.</p>
+    </aside>
+  </main>
+</body>
+</html>

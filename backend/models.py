@@ -84,6 +84,23 @@ class Invite(Timestamped, db.Model):
     accepted_at = db.Column(DateTime, nullable=True)
 
 
+class PasswordReset(db.Model):
+    """One live reset token per user; issuing a new one kills the previous.
+
+    Only the token is stored, never a password. ``used_at`` makes the row
+    single-use so a leaked link cannot be replayed.
+    """
+
+    __tablename__ = "password_resets"
+
+    id = db.Column(Integer, primary_key=True)
+    user_id = db.Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    token = db.Column(String(64), unique=True, nullable=False, index=True)
+    expires_at = db.Column(DateTime, nullable=False)
+    used_at = db.Column(DateTime, nullable=True)
+    created_at = db.Column(DateTime, default=utcnow, nullable=False)
+
+
 class AuditLog(db.Model):
     __tablename__ = "audit_log"
 

@@ -41,6 +41,17 @@ python -m flask --app app:wsgi_app seed      # demo data + logins
 python app.py                                # http://127.0.0.1:5055
 ```
 
+CLI commands worth knowing:
+
+| command | what it does |
+| --- | --- |
+| `init-db` | create the tables |
+| `seed` | demo workspaces, conversations, plans, logins |
+| `reset-demo` | delete seeded conversations, keep users and settings |
+| `purge-old-data` | apply every workspace's `retention_days` for real |
+| `audit-tail --limit 20` | print the newest audit rows |
+| `rotate-channel-keys` | invalidate every widget key |
+
 Demo accounts created by `seed`:
 
 | email | password | what you see |
@@ -79,6 +90,35 @@ No `AI_API_KEY`? That is a supported mode: the badge in the model lab says
 - `/w/<public_key>` the widget, `/embed.js` the loader
 - `/admin/*` tenants, leads, revenue, support, model ops
 
+## Security and privacy, concretely
+
+- PII (card, phone, email, national ID, IBAN) is replaced before the text is
+  stored and before it is sent to a model. Only counts are kept.
+- The model call log stores latency, tokens and errors — never message text.
+- Sessions use HttpOnly + SameSite cookies and are cleared on login, so a
+  pre-auth cookie cannot be reused.
+- `/login`, `/forgot` and the widget have sliding-window rate limits.
+- Admin actions that touch customer data write an `AuditLog` row: login, failed
+  login, role changes, channel key rotation, rule and settings changes, support
+  impersonation, retention purges. `/admin/audit` shows them.
+- Support access to a customer workspace is a CSRF-protected POST with a reason
+  field, and it is recorded.
+- `retention_days` is enforced by `flask purge-old-data`, not just displayed.
+
+## Before you deploy this anywhere
+
+This repository is a demo. Three things must change first:
+
+1. `SECRET_KEY` — the default is a placeholder, and the session and visitor
+   tokens are signed with it.
+2. The seeded demo passwords (`Demo12345`, `Admin12345`, `Passw0rd!`) — delete
+   the seed users or change them.
+3. `EXPOSE_RESET_LINK` — set it to `0` and wire a real mailer into
+   `auth_service.request_password_reset`.
+
+Still missing on purpose: email verification, two-factor auth, a real payment
+provider, and a shared rate limiter/store for multi-worker deployments.
+
 ## Tests
 
 ```bash
@@ -86,9 +126,10 @@ cd backend
 python -m pytest
 ```
 
-74 tests, no network, no real provider calls. They cover the text pipeline, the
-JSON contract, rule conditions, tenancy isolation, roles, the widget round trip
-and the billing flow.
+92 tests, no network, no real provider calls. They cover the text pipeline, the
+JSON contract, rule conditions, tenancy isolation, roles, the widget round trip,
+billing, audit writes, password reset, rate limits, retention and background
+analysis.
 
 ## Deliberate limits
 

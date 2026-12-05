@@ -20,6 +20,9 @@ def load_context() -> None:
     g.role = None
     g.is_platform_admin = False
     g.memberships = []
+    # ``impersonating`` is only true while a platform admin is inside somebody
+    # else's workspace, so a template can show a way back out.
+    g.impersonating = False
 
     user_id = session.get("user_id")
     if not user_id:
@@ -42,13 +45,21 @@ def load_context() -> None:
     membership = next((m for m in g.memberships if m.tenant_id == wanted), None)
     if membership is None and g.memberships:
         membership = g.memberships[0]
-    if membership is None:
+    if membership is not None:
+        session["tenant_id"] = membership.tenant_id
+        g.tenant_id = membership.tenant_id
+        g.role = membership.role
+        g.tenant = Tenant.query.get(membership.tenant_id)
         return
 
-    session["tenant_id"] = membership.tenant_id
-    g.tenant_id = membership.tenant_id
-    g.role = membership.role
-    g.tenant = Tenant.query.get(membership.tenant_id)
+    # No membership, but support opened this workspace deliberately.
+    if wanted and g.is_platform_admin:
+        tenant = Tenant.query.get(wanted)
+        if tenant is not None:
+            g.tenant_id = tenant.id
+            g.tenant = tenant
+            g.role = "admin"  # support access is read-and-act, never listed
+            g.impersonating = True
 
 
 def switch_workspace(tenant_id: int) -> bool:

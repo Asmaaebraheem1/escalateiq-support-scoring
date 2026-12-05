@@ -107,12 +107,38 @@ def open_conversation(
 
 
 def add_visitor_message(
-    conversation: Conversation, body: str, *, worker: AnalysisWorker | None = None
+    conversation: Conversation,
+    body: str,
+    *,
+    worker: AnalysisWorker | None = None,
+    analyzer=None,
 ) -> Message:
-    """Store the message, then score it. Scoring failure never loses a message."""
+    """Store the message, then score it. Scoring failure never loses a message.
+
+    Three paths, in order of preference:
+
+    * ``analyzer`` given -> the message is stored now and scored later, so a
+      slow model provider never makes the customer wait;
+    * ``worker`` given  -> scored inline (tests, single-box demos);
+    * neither           -> rules only, exactly as before.
+    """
     if not body.strip():
         raise ConversationError("empty message")
 
+    message = store_visitor_message(conversation, body)
+
+    if analyzer is not None:
+        conversation.score = conversation.score or 0
+        db.session.commit()
+        analyzer.submit(conversation.id, conversation.tenant_id, body.strip())
+        return message
+
+    analyze_existing_message(conversation, message, worker=worker)
+    return message
+
+
+def store_visitor_message(conversation: Conversation, body: str) -> Message:
+    """Clean, redact and persist one inbound message. No scoring here."""
     cleaned, redacted, pii_counts = scoring_service.prepare(body)
     message = Message(
         tenant_id=conversation.tenant_id,
@@ -121,10 +147,27 @@ def add_visitor_message(
         body=body.strip(),
         body_clean=cleaned,
         body_redacted=redacted,
+        meta={"pii": pii_counts},
     )
     db.session.add(message)
+    conversation.last_visitor_at = datetime.now(timezone.utc)
+    bump_usage(conversation.tenant_id, "messages")
     db.session.flush()
+    return message
 
+
+def analyze_existing_message(
+    conversation: Conversation,
+    message: Message,
+    *,
+    worker: AnalysisWorker | None = None,
+) -> Analysis:
+    """Score a message that is already in the database.
+
+    Called inline by ``add_visitor_message`` and from the background worker, so
+    both paths produce identical rows.
+    """
+    body = message.body
     settings = settings_for(conversation.tenant_id)
     rules = Rule.query.filter_by(tenant_id=conversation.tenant_id).all()
     previous = latest_analysis(conversation.id)
@@ -191,17 +234,17 @@ def add_visitor_message(
     ):
         conversation.status = "escalated"
 
-    message.meta = {
-        "pii": pii_counts,
-        "ai_error": scored.model_error,
-        "used_model": scored.used_model,
-    }
-    bump_usage(conversation.tenant_id, "messages")
+    message.meta = dict(
+        message.meta or {},
+        pii=(message.meta or {}).get("pii", {}),
+        ai_error=scored.model_error,
+        used_model=scored.used_model,
+    )
     if scored.used_model:
         bump_usage(conversation.tenant_id, "model_calls")
 
     db.session.commit()
-    return message
+    return analysis
 
 
 def add_agent_message(conversation: Conversation, agent, body: str) -> Message:

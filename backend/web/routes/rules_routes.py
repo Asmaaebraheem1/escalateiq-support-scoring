@@ -6,10 +6,10 @@ between that JSON and the form, and calls the scoring core to preview impact.
 
 from __future__ import annotations
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
 from models import Conversation, Message, Rule, db
-from services import scoring_service, workspace_service
+from services import audit_service, scoring_service, workspace_service
 from web.security import HttpError, role_required, tenant_required
 
 bp = Blueprint("rules", __name__)
@@ -147,6 +147,17 @@ def save():
     rule.version = (rule.version or 0) + 1
     db.session.add(rule)
     db.session.commit()
+    audit_service.record(
+        "rules_changed",
+        tenant_id=tenant_id,
+        user_id=g.user.id if g.get("user") else None,
+        meta={
+            "rule": rule.id,
+            "action": "created" if is_new else "updated",
+            "version": rule.version,
+            "enabled": rule.enabled,
+        },
+    )
     flash("تم حفظ القاعدة.", "ok")
     return redirect(url_for("rules.index"))
 
@@ -161,6 +172,11 @@ def toggle(rule_id: int):
         raise HttpError("القاعدة غير موجودة", 404, "not_found")
     rule.enabled = not rule.enabled
     db.session.commit()
+    audit_service.record(
+        "rules_changed",
+        tenant_id=rule.tenant_id,
+        meta={"rule": rule.id, "enabled": rule.enabled},
+    )
     return redirect(url_for("rules.index"))
 
 
@@ -174,6 +190,11 @@ def delete(rule_id: int):
         raise HttpError("القاعدة غير موجودة", 404, "not_found")
     db.session.delete(rule)
     db.session.commit()
+    audit_service.record(
+        "rules_changed",
+        tenant_id=rule.tenant_id,
+        meta={"rule": rule.id, "action": "deleted", "title": rule.title_ar},
+    )
     flash("تم حذف القاعدة.", "ok")
     return redirect(url_for("rules.index"))
 

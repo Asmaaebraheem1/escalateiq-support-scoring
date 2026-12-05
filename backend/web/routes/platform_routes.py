@@ -12,6 +12,7 @@ from flask import Blueprint, flash, g, redirect, render_template, request, sessi
 
 from web.security import HttpError
 from models import (
+    AuditLog,
     Invoice,
     Lead,
     ModelCall,
@@ -21,7 +22,7 @@ from models import (
     Tenant,
     db,
 )
-from services import auth_service, billing_service, conversation_service
+from services import audit_service, auth_service, billing_service, conversation_service
 
 bp = Blueprint("platform", __name__)
 
@@ -89,19 +90,67 @@ def tenant_status(tenant_id: int):
         raise HttpError("حالة غير معروفة", 422, "bad_status")
     tenant.status = status
     db.session.commit()
+    audit_service.record(
+        "tenant_status_changed",
+        tenant_id=tenant.id,
+        user_id=g.user.id,
+        meta={"status": status},
+    )
     flash("تم تحديث حالة العميل.", "ok")
     return redirect(url_for("platform.tenants"))
 
 
-@bp.get("/tenants/<int:tenant_id>/open")
+@bp.post("/tenants/<int:tenant_id>/open")
 @owner_required
 def impersonate(tenant_id: int):
-    """Support access: opens the workspace without asking for a password."""
+    """Support access: open a customer workspace and leave a trail.
+
+    Was a GET, which meant any ``<img src>`` on any page could drop a platform
+    admin into a customer workspace. Now it is a POST (CSRF-protected) and it
+    writes an audit row before redirecting, so «who looked at whose data» has
+    an answer.
+    """
     tenant = Tenant.query.get(tenant_id)
     if tenant is None:
         raise HttpError("المساحة غير موجودة", 404, "not_found")
+    reason = (request.form.get("reason") or "").strip()[:200]
     session["tenant_id"] = tenant.id
+    session["impersonating_from"] = True
+    audit_service.record(
+        "admin_impersonated",
+        tenant_id=tenant.id,
+        user_id=g.user.id,
+        meta={"tenant": tenant.slug, "reason": reason or None},
+    )
+    flash(f"فتحت مساحة {tenant.name_ar}. الفتحة دي مسجلة.", "ok")
     return redirect(url_for("inbox.desk"))
+
+
+@bp.post("/stop-impersonating")
+@owner_required
+def stop_impersonating(tenant_id: int | None = None):
+    """Return to the platform area and forget the chosen workspace."""
+    session.pop("tenant_id", None)
+    session.pop("impersonating_from", None)
+    flash("رجعت للوحة المنصة.", "ok")
+    return redirect(url_for("platform.overview"))
+
+
+@bp.get("/audit")
+@owner_required
+def audit():
+    """Every recorded action, newest first, filterable by action."""
+    action = (request.args.get("action") or "").strip() or None
+    query = AuditLog.query
+    if action:
+        query = query.filter(AuditLog.action == action)
+    rows = query.order_by(AuditLog.id.desc()).limit(200).all()
+    return render_template(
+        "admin/audit.html",
+        rows=rows,
+        action=action,
+        actions=sorted(audit_service.ACTIONS.items()),
+    )
 
 
 @bp.get("/leads")

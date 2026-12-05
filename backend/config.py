@@ -85,7 +85,13 @@ class Settings:
 
     # widget
     WIDGET_RATE_LIMIT = _number("WIDGET_RATE_LIMIT", 30)  # messages / minute / ip
+    WIDGET_SESSION_LIMIT = _number("WIDGET_SESSION_LIMIT", 10)  # new chats / minute / ip
+    VISITOR_TOKEN_HOURS = _number("VISITOR_TOKEN_HOURS", 12)
     ANALYZE_INLINE = _flag("ANALYZE_INLINE", True)
+
+    # guard rails
+    LOGIN_MAX_ATTEMPTS = _number("LOGIN_MAX_ATTEMPTS", 20)  # per ip / 5 minutes
+    EXPOSE_RESET_LINK = _flag("EXPOSE_RESET_LINK", True)  # dev only: no mailer yet
 
     # AI worker
     AI_ENABLED = _flag("AI_ENABLED", True)
@@ -107,3 +113,5 @@ class TestSettings(Settings):
     CSRF_ENABLED = False
     AI_ENABLED = False
     DATABASE_URI = "sqlite:///:memory:"
+    ANALYZE_INLINE = True  # deterministic: no thread in tests
+    VISITOR_TOKEN_HOURS = 12

@@ -19,6 +19,16 @@ def app():
         db.drop_all()
 
 
+@pytest.fixture(autouse=True)
+def _reset_guards():
+    """Rate-limit counters are process-global; clear them per test."""
+    from web.security import reset_rate_limits
+
+    reset_rate_limits()
+    yield
+    reset_rate_limits()
+
+
 @pytest.fixture()
 def client(app):
     return app.test_client()

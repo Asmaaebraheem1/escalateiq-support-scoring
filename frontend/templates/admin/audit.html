@@ -1,0 +1,52 @@
+{% extends 'admin/layout.html' %}
+{% block title %}سجل التدقيق{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>سجل التدقيق</h1>
+    <p class="muted small">كل إجراء على بيانات عميل، مين عمله، ومن أي IP. السجل للإضافة فقط — مفيش شاشة بتحذف منه.</p>
+  </div>
+  <span class="badge neutral">{{ rows|length }} صف</span>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+  <div class="body row wrap" style="gap:8px;align-items:center">
+    <span class="small bold">فلترة:</span>
+    <a class="chip {{ 'on' if not action }}" href="{{ url_for('platform.audit') }}">الكل</a>
+    {% for value, label in actions %}
+      <a class="chip {{ 'on' if action == value }}" href="{{ url_for('platform.audit', action=value) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="table">
+    <div class="table-head row">
+      <span style="flex:.5">#</span>
+      <span style="flex:1">الإجراء</span>
+      <span style="flex:.6">المساحة</span>
+      <span style="flex:.6">المستخدم</span>
+      <span style="flex:.7">IP</span>
+      <span style="flex:.9">تفاصيل</span>
+      <span style="flex:.8">الوقت</span>
+    </div>
+    {% for row in rows %}
+    <div class="table-row row">
+      <span style="flex:.5" class="mono tiny">{{ row.id }}</span>
+      <span style="flex:1"><b class="small">{{ row.action }}</b></span>
+      <span style="flex:.6" class="tiny muted">#{{ row.tenant_id or '—' }}</span>
+      <span style="flex:.6" class="tiny muted">#{{ row.user_id or '—' }}</span>
+      <span style="flex:.7" class="mono tiny">{{ (row.meta or {}).get('ip') or '—' }}</span>
+      <span style="flex:.9" class="tiny muted">
+        {% for key, value in (row.meta or {}).items() if key not in ['ip', 'ua'] %}
+          {{ key }}={{ value }}{% if not loop.last %} · {% endif %}
+        {% endfor %}
+      </span>
+      <span style="flex:.8" class="tiny muted">{{ row.created_at.strftime('%d/%m %H:%M:%S') }}</span>
+    </div>
+    {% else %}
+    <div class="empty">مفيش صفوف مسجلة بعد.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

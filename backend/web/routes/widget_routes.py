@@ -3,12 +3,13 @@
 The visitor never logs in. A signed short-lived token identifies the
 conversation, and the channel's public key decides which workspace receives it.
 Rate limiting lives here because this is the only unauthenticated write path.
+
+Analysis is handed to the analyzer: inline in tests, on a worker thread in
+production, so a slow model provider never makes the visitor wait.
 """
 
 from __future__ import annotations
 
-import time
-from collections import defaultdict, deque
 from urllib.parse import urlparse
 
 from flask import (
@@ -21,25 +22,11 @@ from flask import (
     send_from_directory,
 )
 
-from web.security import HttpError, decode_visitor, visitor_token
 from models import Channel, Conversation, Message
-from services import conversation_service
+from services import audit_service, conversation_service
+from web.security import HttpError, decode_visitor, rate_limited, visitor_token
 
 bp = Blueprint("widget", __name__)
-
-_buckets: dict[str, deque] = defaultdict(deque)
-
-
-def _rate_limited(bucket_key: str) -> bool:
-    limit = current_app.config.get("WIDGET_RATE_LIMIT", 30)
-    now = time.time()
-    bucket = _buckets[bucket_key]
-    while bucket and now - bucket[0] > 60:
-        bucket.popleft()
-    if len(bucket) >= limit:
-        return True
-    bucket.append(now)
-    return False
 
 
 def _channel_or_404(public_key: str) -> Channel:
@@ -66,6 +53,11 @@ def _worker():
     return current_app.extensions.get("analysis_worker")
 
 
+def _analyzer():
+    """``None`` means «score inline»; the service handles both cases."""
+    return current_app.extensions.get("analyzer")
+
+
 @bp.get("/embed.js")
 def embed_script():
     response = Response(
@@ -90,13 +82,18 @@ def start_session(key: str):
     if not _origin_allowed(channel):
         raise HttpError("النطاق غير مسموح", 403, "origin_blocked")
     ip = request.remote_addr or "anon"
-    if _rate_limited(f"s:{key}:{ip}"):
+    if rate_limited(
+        f"ws:{key}:{ip}",
+        limit=current_app.config.get("WIDGET_SESSION_LIMIT", 10),
+        window=60,
+    ):
         raise HttpError("محاولات كثيرة، استنى دقيقة", 429, "rate_limited")
 
+    payload = request.get_json(silent=True) or {}
     conversation = conversation_service.open_conversation(
         channel=channel,
-        visitor_ref=(request.json or {}).get("visitor", "anon")[:64],
-        visitor_name=(request.json or {}).get("name"),
+        visitor_ref=str(payload.get("visitor") or "anon")[:64],
+        visitor_name=(payload.get("name") or None),
     )
     return jsonify(
         {
@@ -116,10 +113,14 @@ def send_message(key: str):
     if not _origin_allowed(channel):
         raise HttpError("النطاق غير مسموح", 403, "origin_blocked")
     ip = request.remote_addr or "anon"
-    if _rate_limited(f"m:{key}:{ip}"):
+    if rate_limited(
+        f"wm:{key}:{ip}",
+        limit=current_app.config.get("WIDGET_RATE_LIMIT", 30),
+        window=60,
+    ):
         raise HttpError("محاولات كثيرة، استنى دقيقة", 429, "rate_limited")
 
-    payload = request.json or {}
+    payload = request.get_json(silent=True) or {}
     body = (payload.get("text") or "").strip()
     if not body:
         raise HttpError("الرسالة فاضية", 422, "empty_message")
@@ -134,7 +135,10 @@ def send_message(key: str):
         raise HttpError("الجلسة غير صالحة", 401, "invalid_session")
 
     conversation_service.add_visitor_message(
-        conversation, body, worker=_worker()
+        conversation,
+        body,
+        worker=_worker(),
+        analyzer=_analyzer(),
     )
     return jsonify({"ok": True, "data": {"stored": True}}), 201
 

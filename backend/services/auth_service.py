@@ -18,6 +18,7 @@ from models import (
     Channel,
     Invite,
     Membership,
+    PasswordReset,
     Rule,
     Subscription,
     Tenant,
@@ -29,6 +30,7 @@ from services import billing_service
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 MIN_PASSWORD = 8
+RESET_HOURS = 2
 
 STARTER_RULES = [
     {
@@ -71,6 +73,62 @@ def hash_password(raw: str) -> str:
 
 def verify_password(raw: str, hashed: str) -> bool:
     return check_password_hash(hashed, raw)
+
+
+def change_password(user: User, *, current: str, new: str) -> None:
+    """Self-service password change; requires the current password."""
+    if not verify_password(current or "", user.password_hash):
+        raise AuthError("كلمة المرور الحالية غير صحيحة")
+    if len(new or "") < MIN_PASSWORD:
+        raise AuthError(f"كلمة المرور الجديدة لازم {MIN_PASSWORD} حروف على الأقل")
+    if verify_password(new, user.password_hash):
+        raise AuthError("كلمة المرور الجديدة زي القديمة")
+    user.password_hash = hash_password(new)
+    db.session.commit()
+
+
+def request_password_reset(email: str) -> dict | None:
+    """Create a reset token. Returns ``None`` for unknown emails.
+
+    The caller must show the same message either way, otherwise the endpoint
+    becomes an oracle for «which emails have an account here?».
+    """
+    email = (email or "").strip().lower()
+    user = User.query.filter_by(email=email).first()
+    if user is None:
+        return None
+
+    # one live token per user: issuing a new one invalidates the old
+    PasswordReset.query.filter_by(user_id=user.id, used_at=None).delete()
+    row = PasswordReset(
+        user_id=user.id,
+        token=secrets.token_urlsafe(32),
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=RESET_HOURS),
+    )
+    db.session.add(row)
+    db.session.commit()
+    return {"user": user, "token": row.token, "expires_at": row.expires_at}
+
+
+def reset_password(token: str, *, new_password: str) -> User:
+    row = PasswordReset.query.filter_by(token=token).first()
+    if row is None or row.used_at is not None:
+        raise AuthError("رابط الاستعادة غير صالح أو مستخدم")
+    expires = row.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if expires < datetime.now(timezone.utc):
+        raise AuthError("رابط الاستعادة انتهى، اطلب واحد جديد")
+    if len(new_password or "") < MIN_PASSWORD:
+        raise AuthError(f"كلمة المرور لازم {MIN_PASSWORD} حروف على الأقل")
+
+    user = User.query.get(row.user_id)
+    if user is None:
+        raise AuthError("الحساب غير موجود")
+    user.password_hash = hash_password(new_password)
+    row.used_at = datetime.now(timezone.utc)
+    db.session.commit()
+    return user
 
 
 def _validate_credentials(email: str, password: str) -> str:

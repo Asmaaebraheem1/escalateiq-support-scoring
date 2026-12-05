@@ -124,6 +124,7 @@ def inject_defaults() -> dict:
         "current_tenant": g.get("tenant"),
         "current_role": g.get("role"),
         "is_platform_admin": g.get("is_platform_admin", False),
+        "impersonating": g.get("impersonating", False),
         "ai_enabled": bool(g.get("ai_enabled", True)),
     }
 

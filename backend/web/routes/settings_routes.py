@@ -18,11 +18,19 @@ from models import (
     Membership,
     ModelCall,
     PromptVersion,
+    Rule,
     SupportTicket,
     User,
     db,
 )
-from services import auth_service, billing_service, conversation_service, scoring_service
+from services import (
+    audit_service,
+    auth_service,
+    billing_service,
+    conversation_service,
+    retention_service,
+    scoring_service,
+)
 from web.security import HttpError, role_required, tenant_required
 
 bp = Blueprint("settings", __name__)
@@ -61,6 +69,17 @@ def index():
         )
         workspace.notify_email = (request.form.get("notify_email") or "").strip() or None
         db.session.commit()
+        audit_service.record(
+            "settings_changed",
+            tenant_id=tenant_id,
+            user_id=g.user.id,
+            meta={
+                "escalate_at": workspace.escalate_at,
+                "warn_at": workspace.warn_at,
+                "model_weight": workspace.model_weight,
+                "retention_days": workspace.retention_days,
+            },
+        )
         flash("تم حفظ الإعدادات.", "ok")
         return redirect(url_for("settings.index"))
 
@@ -114,6 +133,12 @@ def invite_member():
     except auth_service.AuthError as exc:
         flash(str(exc), "error")
         return redirect(url_for("settings.team"))
+    audit_service.record(
+        "invite_accepted",
+        tenant_id=tenant_id,
+        user_id=g.user.id,
+        meta={"invited": invite.email, "role": invite.role},
+    )
     flash(f"دعوة لـ {invite.email} صالحة 7 أيام.", "ok")
     return redirect(url_for("settings.team"))
 
@@ -121,12 +146,19 @@ def invite_member():
 @bp.post("/settings/team/<int:membership_id>/role")
 @role_required("admin")
 def change_role(membership_id: int):
+    target_role = request.form.get("role", "agent")
     try:
-        auth_service.change_role(
+        membership = auth_service.change_role(
             tenant_id=tenant_required(),
             membership_id=membership_id,
-            role=request.form.get("role", "agent"),
+            role=target_role,
             actor_role=g.get("role"),
+        )
+        audit_service.record(
+            "role_changed",
+            tenant_id=tenant_required(),
+            user_id=g.user.id,
+            meta={"membership_id": membership.id, "to": membership.role},
         )
         flash("تم تحديث الدور.", "ok")
     except auth_service.AuthError as exc:
@@ -142,6 +174,12 @@ def remove_member(membership_id: int):
             tenant_id=tenant_required(),
             membership_id=membership_id,
             actor_role=g.get("role"),
+        )
+        audit_service.record(
+            "member_removed",
+            tenant_id=tenant_required(),
+            user_id=g.user.id,
+            meta={"membership_id": membership_id},
         )
         flash("تم إزالة العضو.", "ok")
     except auth_service.AuthError as exc:
@@ -230,6 +268,12 @@ def rotate(channel_id: int):
     channel.public_key = "pk_" + secrets.token_hex(12)
     channel.secret = secrets.token_hex(24)
     db.session.commit()
+    audit_service.record(
+        "channel_key_rotated",
+        tenant_id=channel.tenant_id,
+        user_id=g.user.id,
+        meta={"channel": channel.id, "public_key": channel.public_key},
+    )
     flash("تم توليد مفتاح جديد. السكربت القديم توقف.", "ok")
     return redirect(url_for("settings.channels"))
 
@@ -240,6 +284,12 @@ def toggle_channel(channel_id: int):
     channel = _channel_or_404(channel_id)
     channel.enabled = not channel.enabled
     db.session.commit()
+    audit_service.record(
+        "channel_toggled",
+        tenant_id=channel.tenant_id,
+        user_id=g.user.id,
+        meta={"channel": channel.id, "enabled": channel.enabled},
+    )
     return redirect(url_for("settings.channels"))
 
 
@@ -282,9 +332,11 @@ def billing():
 @bp.post("/billing/subscribe")
 @role_required("admin")
 def subscribe():
+    tenant_id = tenant_required()
+    previous = billing_service.current_plan(tenant_id)
     try:
-        billing_service.checkout(
-            tenant_id=tenant_required(),
+        subscription = billing_service.checkout(
+            tenant_id=tenant_id,
             plan_slug=request.form.get("plan", "starter"),
             cycle=request.form.get("cycle", "monthly"),
             seats=request.form.get("seats", type=int) or 1,
@@ -292,6 +344,18 @@ def subscribe():
     except ValueError as exc:
         flash(str(exc), "error")
         return redirect(url_for("settings.billing"))
+    audit_service.record(
+        "subscription_changed",
+        tenant_id=tenant_id,
+        user_id=g.user.id,
+        meta={
+            "from": previous.slug if previous else None,
+            "to": subscription.plan_id,
+            "cycle": subscription.cycle,
+            "seats": subscription.seats,
+            "price": subscription.price,
+        },
+    )
     flash("تم تحديث الاشتراك وإصدار الفاتورة.", "ok")
     return redirect(url_for("settings.billing"))
 
@@ -377,16 +441,23 @@ def _call_stats(calls) -> dict:
 @bp.post("/ai-lab")
 @role_required("admin")
 def lab_run():
-    """Run the real pipeline on a pasted message: rules always, model if enabled."""
+    """Run the real pipeline on a pasted message: rules always, model if enabled.
+
+    The workspace's own rules used to be passed as ``[]`` here, which made the
+    lab score the text differently from the desk. That is the one place a
+    supervisor goes to compare, so it now uses exactly the same inputs the
+    live path uses.
+    """
     tenant_id = tenant_required()
     text = (request.form.get("text") or "").strip()
     workspace = conversation_service.settings_for(tenant_id)
+    rules = Rule.query.filter_by(tenant_id=tenant_id).all()
     scored = scoring_service.score_message(
         text,
         conversation=type(
             "SandboxConversation", (), {"wait_minutes": 0, "complaint_count": 0}
         )(),
-        rules=[],
+        rules=rules,
         worker=_worker(),
         escalate_at=workspace.escalate_at,
         warn_at=workspace.warn_at,
@@ -426,6 +497,12 @@ def publish_prompt():
         )
     )
     db.session.commit()
+    audit_service.record(
+        "prompt_published",
+        tenant_id=tenant_required(),
+        user_id=g.user.id,
+        meta={"version": f"v{count}"},
+    )
     flash(f"تم نشر نسخة prompt جديدة v{count}.", "ok")
     return redirect(url_for("settings.lab"))
 
@@ -451,9 +528,43 @@ def request_retraining():
     """Queues a review of wrongly-scored conversations; nothing is trained live."""
     tenant_id = tenant_required()
     pending = Feedback.query.filter_by(tenant_id=tenant_id, verdict="wrong").count()
+    audit_service.record(
+        "rules_changed",
+        tenant_id=tenant_id,
+        user_id=g.user.id,
+        meta={"retrain_requested": True, "pending_feedback": pending},
+    )
     flash(
         f"تم تسجيل طلب مراجعة لـ {pending} حالة. النموذج ما بيتدرّبش تلقائياً — "
         "الفريق بيراجع العينات الأول.",
         "ok",
     )
     return redirect(url_for("settings.lab"))
+
+
+# --------------------------------------------------------------------------- #
+# Retention: the button that actually deletes
+# --------------------------------------------------------------------------- #
+@bp.post("/settings/purge")
+@role_required("admin")
+def purge_now():
+    """Apply the retention window immediately for this workspace.
+
+    The nightly CLI command does the same thing; this exists so an admin can
+    honour a deletion request without waiting for the scheduler.
+    """
+    tenant_id = tenant_required()
+    dry_run = request.form.get("dry_run") == "1"
+    report = retention_service.purge_tenant(tenant_id, dry_run=dry_run)
+    if dry_run:
+        flash(
+            f"معاينة: هيتحذف {report['messages']} رسالة و{report['analyses']} تحليل "
+            f"أقدم من {report['cutoff'][:10]}.",
+            "warn",
+        )
+    else:
+        flash(
+            f"تم الحذف: {report['messages']} رسالة و{report['analyses']} تحليل.",
+            "ok",
+        )
+    return redirect(url_for("settings.index"))

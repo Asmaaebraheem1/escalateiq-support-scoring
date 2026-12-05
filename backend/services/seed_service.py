@@ -13,9 +13,11 @@ from models import (
     Analysis,
     Channel,
     Conversation,
+    Feedback,
     Lead,
     Message,
     Rule,
+    RuleHit,
     Summary,
     SupportTicket,
     Tenant,
@@ -204,10 +206,34 @@ def seed_everything() -> None:
 
 
 def reset_demo() -> None:
-    """Delete the seeded conversations only; keeps users and settings."""
+    """Delete the seeded conversations and everything hanging off them.
+
+    Order matters: children before parents, otherwise the rows that reference a
+    conversation survive it.
+    """
     for tenant in Tenant.query.all():
-        Conversation.query.filter_by(tenant_id=tenant.id).delete()
-    Analysis.query.delete()
-    Message.query.delete()
-    Summary.query.delete()
+        conversation_ids = [
+            row.id
+            for row in Conversation.query.filter_by(tenant_id=tenant.id).all()
+        ]
+        if not conversation_ids:
+            continue
+        RuleHit.query.filter(RuleHit.conversation_id.in_(conversation_ids)).delete(
+            synchronize_session=False
+        )
+        Analysis.query.filter(
+            Analysis.conversation_id.in_(conversation_ids)
+        ).delete(synchronize_session=False)
+        Summary.query.filter(
+            Summary.conversation_id.in_(conversation_ids)
+        ).delete(synchronize_session=False)
+        Feedback.query.filter(
+            Feedback.conversation_id.in_(conversation_ids)
+        ).delete(synchronize_session=False)
+        Message.query.filter(Message.conversation_id.in_(conversation_ids)).delete(
+            synchronize_session=False
+        )
+        Conversation.query.filter(Conversation.id.in_(conversation_ids)).delete(
+            synchronize_session=False
+        )
     db.session.commit()

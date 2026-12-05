@@ -1,0 +1,47 @@
+{% extends 'app/layout.html' %}
+{% block title %}حسابي — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>حسابي</h1>
+    <p class="muted small">بيانات الدخول وكلمة المرور. إعدادات المساحة مكانها صفحة الإعدادات.</p>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>بياناتك</h3></div>
+    <div class="body col" style="gap:10px">
+      <div class="kv row between"><span class="small muted">الاسم</span><b>{{ current_user.name }}</b></div>
+      <div class="kv row between"><span class="small muted">البريد</span><b class="mono">{{ current_user.email }}</b></div>
+      <div class="kv row between"><span class="small muted">المساحة</span><b>{{ current_tenant.name_ar if current_tenant else '—' }}</b></div>
+      <div class="kv row between"><span class="small muted">الدور</span><b>{{ current_role }}</b></div>
+      {% if current_user.last_login_at %}
+      <div class="kv row between"><span class="small muted">آخر دخول</span><b class="small">{{ current_user.last_login_at.strftime('%d/%m/%Y %H:%M') }}</b></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h3>تغيير كلمة المرور</h3></div>
+    <div class="body">
+      <form method="post" class="col" style="gap:12px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="col" style="gap:6px">
+          <span class="small bold">كلمة المرور الحالية</span>
+          <input class="input" type="password" name="current" required autocomplete="current-password">
+        </label>
+        <label class="col" style="gap:6px">
+          <span class="small bold">كلمة المرور الجديدة</span>
+          <input class="input" type="password" name="new" minlength="8" required autocomplete="new-password">
+          <span class="tiny muted">8 حروف على الأقل. لازم تختلف عن الحالية.</span>
+        </label>
+        <button class="btn primary" type="submit">تغيير</button>
+      </form>
+      <p class="tiny muted" style="margin-top:10px">
+        التغيير بيتسجل في سجل التدقيق باسم <span class="mono">password_changed</span>.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

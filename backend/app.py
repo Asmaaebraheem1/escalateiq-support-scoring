@@ -17,6 +17,7 @@ from pathlib import Path
 
 from flask import Flask, g, jsonify, redirect, render_template, request, url_for
 from flask_wtf.csrf import CSRFProtect, CSRFError
+import click
 
 from escalateiq_ai.provider import ModelClient
 from escalateiq_ai.worker import AnalysisWorker
@@ -111,7 +112,24 @@ def create_app(config_object: type[Settings] = Settings) -> Flask:
     register_cli(app)
 
     app.extensions["analysis_worker"] = build_worker(config_object)
+    app.extensions["analyzer"] = build_analyzer(app, config_object)
     return app
+
+
+def build_analyzer(app: Flask, settings: Settings):
+    """Decide whether analysis runs in the request or on a worker thread.
+
+    ``ANALYZE_INLINE`` was a config flag that nothing read. It is now the switch
+    between the two modes, so the name finally means what it says.
+    """
+    from services.background_service import BackgroundAnalyzer
+
+    worker = app.extensions.get("analysis_worker")
+    if getattr(settings, "ANALYZE_INLINE", True) or worker is None:
+        return None
+    analyzer = BackgroundAnalyzer(app, worker)
+    analyzer.start()
+    return analyzer
 
 
 def register_blueprints(app: Flask) -> None:
@@ -216,6 +234,44 @@ def register_cli(app: Flask) -> None:
             channel.secret = secrets.token_hex(24)
         db.session.commit()
         print(f"rotated {Channel.query.count()} channels")
+
+    @app.cli.command("purge-old-data")
+    def purge_old_data():
+        """Apply each workspace's retention window for real."""
+        from services import retention_service
+
+        reports = retention_service.purge_all()
+        for report in reports:
+            print(
+                f"tenant {report['tenant_id']}: "
+                f"{report['messages']} messages, {report['analyses']} analyses, "
+                f"{report['summaries']} summaries, "
+                f"{report.get('conversations', 0)} empty conversations"
+            )
+
+    @app.cli.command("audit-tail")
+    @click.option("--limit", default=20, help="how many rows")
+    def audit_tail(limit: int):
+        """Print the most recent audit rows (newest last)."""
+        from models import AuditLog
+
+        rows = (
+            AuditLog.query.order_by(AuditLog.id.desc()).limit(limit).all()
+        )[::-1]
+        for row in rows:
+            print(
+                f"{row.created_at:%Y-%m-%d %H:%M} "
+                f"tenant={row.tenant_id or '-'} user={row.user_id or '-'} "
+                f"{row.action}"
+            )
+
+    @app.cli.command("reset-demo")
+    def reset_demo_command():
+        """Wipe seeded conversations but keep users, plans and settings."""
+        from services import seed_service
+
+        seed_service.reset_demo()
+        print("demo conversations cleared")
 
 
 def wsgi_app():  # pragma: no cover - entry point for gunicorn/flask run
