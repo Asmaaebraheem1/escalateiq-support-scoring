@@ -22,10 +22,10 @@
       </a>
       <nav class="nav">
         <a href="{{ url_for('public.landing') }}#how">{{ t('إزاي بيشتغل', 'How it works') }}</a>
-        <a href="{{ url_for('public.how_it_works') }}">{{ t('الذكاء الاصطناعي', 'The AI') }}</a>
+        <a href="{{ url_for('public.tour') }}">{{ t('جولة', 'Tour') }}</a>
         <a href="{{ url_for('public.simulator') }}">{{ t('جرّبها', 'Simulator') }}</a>
         <a class="{{ 'active' if request.endpoint == 'public.pricing' }}" href="{{ url_for('public.pricing') }}">{{ t('الأسعار', 'Pricing') }}</a>
-        <a href="{{ url_for('public.journey') }}">{{ t('ابدأ', 'Start here') }}</a>
+        <a href="{{ url_for('public.site_map') }}">{{ t('كل الصفحات', 'Site map') }}</a>
       </nav>
       <div class="spacer"></div>
       <div class="pill-toggle">
@@ -48,6 +48,8 @@
     <div class="container row between wrap">
       <span>© {{ 2026 }} EscalateIQ — {{ t('تقييم مخاطر التصعيد لخدمة العملاء', 'Arabic-first escalation scoring') }}</span>
       <span class="row">
+        <a href="{{ url_for('public.tour') }}">{{ t('جولة سريعة', 'Quick tour') }}</a>
+        <a href="{{ url_for('public.site_map') }}">{{ t('كل الصفحات', 'Site map') }}</a>
         <a href="{{ url_for('public.journey') }}">{{ t('ابدأ من هنا', 'Start here') }}</a>
         <a href="{{ url_for('public.how_it_works') }}">{{ t('إزاي بيشتغل', 'How it works') }}</a>
         <a href="{{ url_for('public.simulator') }}">{{ t('جرّبها', 'Simulator') }}</a>

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
-from models import Lead, db
+from models import Channel, Lead, db
 from services import billing_service, scoring_service
 
 bp = Blueprint("public", __name__)
@@ -42,6 +42,18 @@ def journey():
     return render_template("public/journey.html")
 
 
+@bp.get("/map")
+def site_map():
+    """One page that says what every other page does."""
+    return render_template("public/site_map.html")
+
+
+@bp.get("/tour")
+def tour():
+    """Six screens in the order a support team actually walks them."""
+    return render_template("public/tour.html")
+
+
 @bp.get("/how-ai-works")
 def how_it_works():
     return render_template("public/how_ai_works.html")
@@ -60,9 +72,29 @@ def simulator():
     )
 
 
+def _demo_channel():
+    """Prefer the seeded demo workspace so a test message lands somewhere visible."""
+    from models import Membership, User
+
+    demo = User.query.filter_by(email="demo@escalateiq.dev").first()
+    if demo is not None:
+        membership = Membership.query.filter_by(user_id=demo.id, status="active").first()
+        if membership is not None:
+            channel = Channel.query.filter_by(
+                tenant_id=membership.tenant_id, enabled=True
+            ).first()
+            if channel is not None:
+                return channel
+    return Channel.query.filter_by(enabled=True).order_by(Channel.id).first()
+
+
 @bp.get("/widget-demo")
 def widget_demo():
-    return render_template("public/widget_demo.html")
+    """The widget with a real channel key, so the script actually connects."""
+    channel = _demo_channel()
+    return render_template(
+        "public/widget_demo.html", sample_key=channel.public_key if channel else None
+    )
 
 
 @bp.post("/checkout")
@@ -75,8 +107,11 @@ def checkout():
 
 @bp.get("/demo-site")
 def demo_site():
-    """A fake customer website used to show the widget on a real-looking page."""
-    return render_template("public/tenant_site.html")
+    """A fake customer website with the real widget installed on it."""
+    channel = _demo_channel()
+    return render_template(
+        "public/tenant_site.html", sample_key=channel.public_key if channel else None
+    )
 
 
 @bp.post("/demo")

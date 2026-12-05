@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% block title %}خريطة الموقع — EscalateIQ{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-top:26px">
+  <div>
+    <h1>كل صفحة بتعمل إيه</h1>
+    <p class="muted">مرجع واحد. لو نسيت صفحة، دوّر على اسمها هنا.</p>
+  </div>
+</div>
+
+{# ------------------------------------------------------------------ #}
+{# 1. public                                                          #}
+{# ------------------------------------------------------------------ #}
+<section class="card" style="margin-top:18px">
+  <div class="head">
+    <h3>١ — الصفحات العامة</h3>
+    <span class="badge neutral">بدون تسجيل</span>
+  </div>
+  <div class="table">
+    <div class="table-head row">
+      <span style="flex:.8">اللينك</span>
+      <span style="flex:1.4">إيه ده</span>
+      <span style="flex:1.6">بيستخدمه مين ولإيه</span>
+    </div>
+    {% for path, name, desc in [
+      ('/', 'الرئيسية', 'الواجهة التسويقية: المشكلة، الحل، 4 خطوات، أمثلة، دعوة للتجربة.'),
+      ('/pricing', 'الأسعار', '3 باقات بالجنيه + حاسبة سريعة + أسئلة متكررة.'),
+      ('/simulator', 'المحاكي', 'الصق رسالة عميل وشوف الدرجة وأسبابها. القواعد بس — مفيش تخزين، مفيش نموذج.'),
+      ('/how-ai-works', 'إزاي الذكاء بيشتغل', 'خط الإنتاج كامل + مخطط الـJSON + ضمانات التشغيل.'),
+      ('/journey', 'ابدأ من هنا', '3 خطوات + إيه اللي المفروض تشوفه في أول أسبوع.'),
+      ('/widget-demo', 'سكربت الويدجت', 'كود التركيب + الفرق بين شاشة العميل وشاشة الموظف.'),
+      ('/demo-site', 'موقع عميل تجريبي', 'صفحة موقع وهمي بالويدجت الحقيقي شغال عليها.'),
+      ('/map', 'خريطة الموقع', 'الصفحة اللي إنت فيها دلوقتي.'),
+      ('/tour', 'جولة سريعة', '6 شاشات بالترتيب مع تفسير سطر لكل واحدة.')
+    ] %}
+    <div class="table-row row">
+      <span style="flex:.8"><a class="link mono small" href="{{ path if path.startswith('/map') == False else url_for('public.site_map') }}">{{ path }}</a></span>
+      <span style="flex:1.4" class="small"><b>{{ name }}</b><br><span class="tiny muted">{{ desc }}</span></span>
+      <span style="flex:1.6" class="tiny muted">
+        {% if path == '/simulator' %}عميل محتمل عايز يتأكد قبل ما يسجل
+        {% elif path == '/pricing' %}صاحب قرار بيقارن
+        {% elif path in ['/how-ai-works', '/journey'] %}اللي بيفكر جدياً
+        {% elif path in ['/widget-demo', '/demo-site'] %}اللي عايز يشوف الشكل النهائي
+        {% else %}أول زيارة{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ #}
+{# 2. auth                                                            #}
+{# ------------------------------------------------------------------ #}
+<section class="card" style="margin-top:16px">
+  <div class="head">
+    <h3>٢ — الحساب والدخول</h3>
+    <span class="badge teal">محتاج حساب</span>
+  </div>
+  <div class="table">
+    {% for path, name, desc, note in [
+      ('/signup', 'تسجيل', 'بيفتح مساحة عمل + قناة ويدجت + 3 قواعد جاهزة + تجربة 14 يوم.', 'في خطوة واحدة'),
+      ('/login', 'دخول', 'بريد وكلمة مرور. محدود بـ20 محاولة لكل IP كل 5 دقايق.', 'الحد فعّال'),
+      ('/forgot', 'نسيت كلمة المرور', 'بيبعت رابط صالح ساعتين. ما بيقولش لو البريد مسجل ولا لأ.', 'بدون mailer: اللينك يظهر على الصفحة'),
+      ('/reset/<token>', 'كلمة مرور جديدة', 'الرابط استخدام واحد. طلب جديد يلغي القديم.', ''),
+      ('/onboarding', 'أول مرة', '4 خطوات: ركّب الويدجت، عدّل القواعد، اضبط العتبة، ادعُ الفريق.', 'بعد التسجيل'),
+      ('/account', 'حسابي', 'بياناتك + تغيير كلمة المرور (بيطلب الحالية).', 'بدأ يشتغل بعد التحديث'),
+      ('/invite/<token>', 'قبول دعوة', 'الدعوة صالحة 7 أيام. بتحدد الدور.', '')
+    ] %}
+    <div class="table-row row">
+      <span style="flex:.8"><a class="link mono small" href="{{ path if '<' not in path else url_for('auth.login') }}">{{ path }}</a></span>
+      <span style="flex:1.4" class="small"><b>{{ name }}</b><br><span class="tiny muted">{{ desc }}</span></span>
+      <span style="flex:1.6" class="tiny muted">{{ note }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ #}
+{# 3. agent                                                           #}
+{# ------------------------------------------------------------------ #}
+<section class="card" style="margin-top:16px">
+  <div class="head">
+    <h3>٣ — شاشات الموظف</h3>
+    <span class="badge watch">دور: agent وما فوق</span>
+  </div>
+  <div class="table">
+    {% for path, name, desc, ai in [
+      ('/app/', 'الوارد', 'قايمة المحادثات مرتبة بالدرجة. فلاتر: الكل / مفتوحة / مُصعّدة / مغلقة.', 'الدرجة + اللون'),
+      ('/app/conversation/<id>', 'المحادثة', 'الشات + كارت "ليه الدرجة دي" + 3 ردود مقترحة + تقييم صح/غلط.', 'الأسباب + المشاعر + الردود + الملخص'),
+      ('/app/history', 'السجل', 'كل المحادثات بترتيب زمني + تصدير CSV.', '—'),
+      ('/app/simulator', 'المحاكي (داخلي)', 'نفس محاكي الموقع بس بقواعد مساحتك إنت.', 'قواعد بس')
+    ] %}
+    <div class="table-row row">
+      <span style="flex:.9"><span class="mono small">{{ path }}</span></span>
+      <span style="flex:1.4" class="small"><b>{{ name }}</b><br><span class="tiny muted">{{ desc }}</span></span>
+      <span style="flex:1.4" class="tiny muted">الـAI: {{ ai }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ #}
+{# 4. supervisor / admin                                             #}
+{# ------------------------------------------------------------------ #}
+<section class="card" style="margin-top:16px">
+  <div class="head">
+    <h3>٤ — شاشات المشرف والمسؤول</h3>
+    <span class="badge critical">دور: supervisor / admin</span>
+  </div>
+  <div class="table">
+    {% for path, name, desc, role in [
+      ('/app/supervisor', 'التصعيدات', 'المحادثات اللي عدّت العتبة، مع زر إغلاق فوري.', 'supervisor'),
+      ('/app/rules', 'القواعد', 'محرر قواعد بدون كود: 8 أنواع شروط، و/أو، نقاط، اختبار.', 'supervisor'),
+      ('/app/rules/replay', 'إعادة التقييم', 'بيقيّم آخر 25 محادثة بالقواعد الحالية ويوريك الفرق.', 'supervisor'),
+      ('/app/analytics', 'التحليلات', 'أكتر أسباب التصعيد، النية، الحجم اليومي، تغطية النموذج، CSV.', 'supervisor'),
+      ('/app/settings', 'الإعدادات', 'عتبة التصعيد والتحذير، وزن النموذج، تشفير PII، الاحتفاظ، حذف فوري.', 'admin'),
+      ('/app/settings/team', 'الفريق', 'دعوة، تغيير دور، إزالة. كلها بتتسجل.', 'admin'),
+      ('/app/settings/channels', 'القنوات', 'مفتاح الويدجت، النطاقات المسموحة، سكربت التركيب، تدوير المفتاح.', 'admin'),
+      ('/app/billing', 'الاشتراك', 'الباقة الحالية، الاستخدام، الفواتير، تغيير الباقة.', 'admin'),
+      ('/app/ai-lab', 'مختبر النموذج', 'مكالمة حقيقية، P50/P95، توكنز، نسخ البرومبت، مراجعة التقييمات.', 'admin'),
+      ('/app/support', 'الدعم', 'تذاكرك إنت كعميل للمنصة.', 'admin')
+    ] %}
+    <div class="table-row row">
+      <span style="flex:.9"><a class="link mono small" href="{{ path if '<' not in path else url_for('rules.index') }}">{{ path }}</a></span>
+      <span style="flex:1.4" class="small"><b>{{ name }}</b><br><span class="tiny muted">{{ desc }}</span></span>
+      <span style="flex:1.4"><span class="badge {{ 'critical' if role == 'admin' else 'watch' }}">{{ role }}</span></span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ #}
+{# 5. platform                                                        #}
+{# ------------------------------------------------------------------ #}
+<section class="card" style="margin-top:16px">
+  <div class="head">
+    <h3>٥ — لوحة المنصة</h3>
+    <span class="badge neutral">إنت كصاحب المنتج — مش عميلك</span>
+  </div>
+  <div class="body">
+    <p class="small muted" style="margin-bottom:10px">
+      الفرع ده <span class="mono">/admin</span> محمي بـ <span class="mono">is_platform_admin</span> على المستخدم، مش بدور في المساحة.
+      عميلك ما يشوفهوش أبداً.
+    </p>
+  </div>
+  <div class="table">
+    {% for path, name, desc in [
+      ('/admin/', 'نظرة عامة', 'عدد المساحات، التجارب، MRR، صحة النموذج، آخر المساحات.'),
+      ('/admin/tenants', 'العملاء', 'كل مساحة، الباقة، تغيير الحالة، فتح المساحة للدعم.'),
+      ('/admin/leads', 'المبيعات', 'خط مبيعات 5 مراحل (كانبان) + ملاحظات لكل ليد.'),
+      ('/admin/revenue', 'الإيرادات', 'MRR، تعديل أسعار الباقات، الفواتير.'),
+      ('/admin/plans', 'الباقات', 'عرض الباقات وحدودها.'),
+      ('/admin/support', 'الدعم', 'تذاكر كل العملاء وتغيير حالتها.'),
+      ('/admin/model-ops', 'تشغيل النموذج', 'كل مكالمات المزوّد: المدة، التوكنز، الأخطاء. بدون نص رسائل.'),
+      ('/admin/audit', 'سجل التدقيق', 'كل إجراء على بيانات عميل: مين، إمتى، من أي IP.')
+    ] %}
+    <div class="table-row row">
+      <span style="flex:.9"><a class="link mono small" href="{{ path }}">{{ path }}</a></span>
+      <span style="flex:1.4" class="small"><b>{{ name }}</b><br><span class="tiny muted">{{ desc }}</span></span>
+      <span style="flex:1.4"></span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ #}
+{# 6. api / widget                                                    #}
+{# ------------------------------------------------------------------ #}
+<section class="card" style="margin-top:16px">
+  <div class="head"><h3>٦ — مسارات مش صفحات</h3></div>
+  <div class="table">
+    {% for path, name, desc in [
+      ('/embed.js', 'سكربت الويدجت', 'بيتحط قبل </body> في موقع العميل. بيبني زرار + iframe.'),
+      ('/w/<public_key>', 'شات الزائر', 'الـiframe نفسه. العميل بيشوف شات عادي — مفيش درجة ولا تحليل.'),
+      ('/w/<key>/session', 'فتح جلسة', 'بيدّي توكن زائر صالح 12 ساعة (مش توكن دخول).'),
+      ('/w/<key>/messages', 'رسائل الويدجت', 'POST وGET. محمي بـrate limit ونطاقات القناة.'),
+      ('/app/conversation/<id>/history.json', 'JSON المحادثة', 'للتحديث التلقائي في اللوحة.'),
+      ('/app/analytics/export.csv', 'تصدير CSV', 'المحادثات بدرجاتها وأنواعها.')
+    ] %}
+    <div class="table-row row">
+      <span style="flex:.9"><span class="mono small">{{ path }}</span></span>
+      <span style="flex:1.4" class="small"><b>{{ name }}</b><br><span class="tiny muted">{{ desc }}</span></span>
+      <span style="flex:1.4"></span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ #}
+{# 7. ai boundary                                                     #}
+{# ------------------------------------------------------------------ #}
+<section class="card" style="margin-top:16px">
+  <div class="head"><h3>٧ — الحد الفاصل: مين بيشوف الـAI</h3></div>
+  <div class="body">
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+      <div class="alert-item red">
+        <div>
+          <b class="small">❌ العميل (شاشة الشات)</b>
+          <p class="tiny" style="margin:4px 0 0">
+            رسايله + ردود الدعم. خلاص.<br>
+            مفيش درجة، مفيش ألوان، مفيش "تحليل"، مفيش ذكر للذكاء الاصطناعي،
+            مفيش كلمة إن رسالته "اتقيّمت".
+          </p>
+        </div>
+      </div>
+      <div class="alert-item amber">
+        <div>
+          <b class="small">✅ الموظف (لوحة العمل)</b>
+          <p class="tiny" style="margin:4px 0 0">
+            الدرجة، الأسباب بالنقاط، المشاعر، الإلحاح، الاتجاه،
+            3 ردود مقترحة، ملخص للمشرف، تقييم صح/غلط.
+          </p>
+        </div>
+      </div>
+    </div>
+    <p class="small muted" style="margin-top:12px">
+      السبب: العميل عايز حل، مش عايز يعرف إن رسالته اتحللت بنموذج. الموظف محتاج الأرقام عشان ياخد قرار أسرع.
+      نفس الرسالة، تجربتين مختلفتين.
+    </p>
+  </div>
+</section>
+
+<div class="card" style="margin-top:16px">
+  <div class="body row between wrap" style="gap:12px">
+    <div>
+      <b>عايز تشوف المسار كامل بالترتيب؟</b>
+      <p class="tiny muted" style="margin:4px 0 0">الجولة السريعة بتودّيك على 6 شاشات بتفسير سطر لكل واحدة.</p>
+    </div>
+    <div class="row" style="gap:8px">
+      <a class="btn primary small" href="{{ url_for('public.tour') }}">ابدأ الجولة</a>
+      <a class="btn small" href="{{ url_for('public.simulator') }}">جرّب المحاكي</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

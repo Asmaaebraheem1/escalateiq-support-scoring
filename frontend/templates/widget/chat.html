@@ -5,50 +5,123 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>الدعم — {{ channel.name }}</title>
   <style>
-    :root { --brand: {{ channel.brand_color }}; }
+    :root { --brand: {{ channel.brand_color }}; --ink: #12202b; --muted: #56677a; --line: #e1e6eb; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif; background: #fff; color: #12202b; font-size: 14px; }
-    header { background: var(--brand); color: #fff; padding: 12px 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-    header small { font-weight: 500; opacity: .85; font-size: 11px; }
-    #log { padding: 12px; height: calc(100vh - 132px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: #f7f9fb; }
-    .msg { max-width: 82%; padding: 9px 12px; border-radius: 12px; line-height: 1.7; white-space: pre-wrap; word-wrap: break-word; }
-    .msg.visitor { align-self: flex-start; background: #fff; border: 1px solid #e1e6eb; border-start-start-radius: 4px; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; display: flex; flex-direction: column;
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+      background: #fff; color: var(--ink); font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- header ---------- */
+    header {
+      background: var(--brand); color: #fff; padding: 12px 14px;
+      display: flex; align-items: center; gap: 10px; flex: none;
+    }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%; flex: none;
+      background: rgba(255,255,255,.18); display: grid; place-items: center;
+    }
+    .who { line-height: 1.35; }
+    .who b { display: block; font-size: 13.5px; }
+    .who small { font-size: 11px; opacity: .85; display: flex; align-items: center; gap: 5px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #6ee7a8; }
+    .close {
+      margin-inline-start: auto; background: none; border: 0; color: #fff;
+      opacity: .8; cursor: pointer; font-size: 20px; line-height: 1; padding: 4px;
+    }
+    .close:hover { opacity: 1; }
+
+    /* ---------- messages ---------- */
+    #log {
+      flex: 1; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px; background: #f7f9fb;
+    }
+    .msg {
+      max-width: 84%; padding: 9px 12px; border-radius: 14px;
+      line-height: 1.75; white-space: pre-wrap; word-wrap: break-word;
+      font-size: 13.5px;
+    }
+    .msg.visitor { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-start-start-radius: 4px; }
     .msg.agent { align-self: flex-end; background: #dceef0; border-start-end-radius: 4px; }
-    .msg.system { align-self: center; background: #eef1f4; color: #56677a; font-size: 11px; padding: 4px 10px; border-radius: 99px; }
-    form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #e1e6eb; background: #fff; }
-    textarea { flex: 1; resize: none; min-height: 44px; max-height: 100px; padding: 10px; border: 1px solid #e1e6eb; border-radius: 10px; font-family: inherit; font-size: 14px; outline: none; }
+    .msg.system {
+      align-self: center; background: #eef1f4; color: var(--muted);
+      font-size: 11px; padding: 4px 10px; border-radius: 99px; max-width: 92%;
+    }
+    .typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+    .typing span {
+      width: 6px; height: 6px; border-radius: 50%; background: #b7c3cd;
+      animation: blink 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .2s; }
+    .typing span:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+
+    /* ---------- composer ---------- */
+    form {
+      display: flex; gap: 8px; padding: 10px; flex: none;
+      border-top: 1px solid var(--line); background: #fff; align-items: flex-end;
+    }
+    textarea {
+      flex: 1; resize: none; min-height: 42px; max-height: 110px; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: 12px; font-family: inherit;
+      font-size: 13.5px; line-height: 1.6; outline: none; background: #fff; color: var(--ink);
+    }
     textarea:focus { border-color: var(--brand); }
-    button { border: none; background: var(--brand); color: #fff; border-radius: 10px; padding: 0 16px; font-family: inherit; font-weight: 700; cursor: pointer; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
-    .hint { padding: 6px 12px; font-size: 11px; color: #56677a; background: #fff; text-align: center; }
+    button.send {
+      border: none; background: var(--brand); color: #fff; border-radius: 12px;
+      width: 42px; height: 42px; display: grid; place-items: center;
+      cursor: pointer; flex: none; transition: opacity .15s;
+    }
+    button.send:disabled { opacity: .45; cursor: not-allowed; }
+    .footer {
+      flex: none; text-align: center; font-size: 10.5px; color: var(--muted);
+      padding: 0 10px 8px; background: #fff;
+    }
   </style>
 </head>
 <body>
 <header>
-  <span>الدعم الفني</span>
-  <small>{{ channel.name }}</small>
+  <div class="avatar">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>
+    </svg>
+  </div>
+  <div class="who">
+    <b>دعم {{ channel.name }}</b>
+    <small><span class="dot"></span> متاحين الآن</small>
+  </div>
+  <button class="close" type="button" onclick="closeChat()" aria-label="إغلاق">&times;</button>
 </header>
 
 <div id="log">
-  <div class="msg system">إحنا هنا نساعدك. اكتب رسالتك وهنرد عليك.</div>
+  <div class="msg system">إحنا هنا نساعدك. اكتب رسالتك وهنرد عليك في أقرب وقت.</div>
 </div>
-<div class="hint">الرسائل بتتخزن بعد إخفاء بياناتك الشخصية.</div>
 
 <form id="composer">
-  <textarea id="text" placeholder="اكتب رسالتك…" maxlength="2000"></textarea>
-  <button id="send" type="submit">إرسال</button>
+  <textarea id="text" placeholder="اكتب رسالتك…" maxlength="2000" rows="1"></textarea>
+  <button class="send" id="send" type="submit" aria-label="إرسال">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>
+    </svg>
+  </button>
 </form>
+<div class="footer">بياناتك بتتحفظ بأمان ومحدش بيشوفها بره فريق الدعم.</div>
 
 <script>
 (function () {
   var KEY = {{ channel.public_key|tojson }};
   var log = document.getElementById('log');
   var textarea = document.getElementById('text');
-  var send = document.getElementById('send');
   var form = document.getElementById('composer');
+  var send = document.getElementById('send');
   var token = null;
-  var lastSeen = 0;
   var seen = {};
+  var lastId = 0;
+  var pollTimer = null;
+  var typingEl = null;
 
   function bubble(sender, body) {
     var el = document.createElement('div');
@@ -56,6 +129,7 @@
     el.textContent = body;
     log.appendChild(el);
     log.scrollTop = log.scrollHeight;
+    return el;
   }
 
   function note(message) {
@@ -66,38 +140,65 @@
     log.scrollTop = log.scrollHeight;
   }
 
+  function showTyping(on) {
+    if (on && !typingEl) {
+      typingEl = document.createElement('div');
+      typingEl.className = 'msg visitor typing';
+      typingEl.innerHTML = '<span></span><span></span><span></span>';
+      log.appendChild(typingEl);
+      log.scrollTop = log.scrollHeight;
+    } else if (!on && typingEl) {
+      typingEl.remove();
+      typingEl = null;
+    }
+  }
+
+  function closeChat() {
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'escalateiq:close' }, '*');
+    }
+  }
+
+  function autoGrow() {
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 110) + 'px';
+  }
+
   function start() {
     fetch('/w/' + KEY + '/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ visitor: localStorage.getItem('eiq:ref') || undefined })
     })
-      .then(function (response) { return response.json(); })
+      .then(function (r) { return r.json(); })
       .then(function (payload) {
-        if (!payload.ok) { throw new Error(payload.error && payload.error.message); }
+        if (!payload.ok) { throw new Error((payload.error || {}).message); }
         token = payload.data.token;
         localStorage.setItem('eiq:ref', 'v-' + payload.data.conversation);
         poll();
-        setInterval(poll, 4000);
+        pollTimer = setInterval(poll, 3500);
       })
-      .catch(function () { note('تعذر فتح الجلسة، حاول تحديث الصفحة.'); });
+      .catch(function () { note('تعذر فتح المحادثة. حدّث الصفحة وجرّب تاني.'); });
   }
 
   function poll() {
     if (!token) return;
     fetch('/w/' + KEY + '/messages?token=' + encodeURIComponent(token))
-      .then(function (response) { return response.json(); })
+      .then(function (r) { return r.json(); })
       .then(function (payload) {
         if (!payload.ok) return;
+        var incomingAgent = false;
         payload.data.forEach(function (row) {
           if (seen[row.id]) return;
           seen[row.id] = true;
-          if (row.id <= lastSeen && row.sender === 'visitor') return;
+          if (row.id <= lastId && row.sender === 'visitor') return;
+          lastId = Math.max(lastId, row.id);
+          if (row.sender === 'agent') { incomingAgent = true; }
           bubble(row.sender, row.text);
-          lastSeen = Math.max(lastSeen, row.id);
         });
+        if (incomingAgent) showTyping(false);
       })
-      .catch(function () { /* a dropped poll retries in 4s */ });
+      .catch(function () { /* a dropped poll retries on the next tick */ });
   }
 
   form.addEventListener('submit', function (event) {
@@ -105,27 +206,43 @@
     var body = textarea.value.trim();
     if (!body || !token) return;
     textarea.value = '';
+    autoGrow();
     send.disabled = true;
+    bubble('visitor', body);
     fetch('/w/' + KEY + '/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: token, text: body })
     })
-      .then(function (response) { return response.json(); })
+      .then(function (r) { return r.json(); })
       .then(function (payload) {
-        if (!payload.ok) { note(payload.error && payload.error.message || 'مشكلة في الإرسال'); }
+        if (!payload.ok) {
+          note(((payload.error || {}).message) || 'الرسالة ما وصلتش، جرّب تاني.');
+        } else {
+          showTyping(true);
+        }
         poll();
       })
       .catch(function () { note('الشبكة وقعت، جرّب تاني.'); })
       .finally(function () { send.disabled = false; textarea.focus(); });
   });
 
-  start();
+  textarea.addEventListener('input', autoGrow);
+  textarea.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+  });
+
   window.addEventListener('message', function (event) {
     if (event.data && event.data.type === 'escalateiq:visitor' && event.data.name) {
       note('مرحباً ' + event.data.name);
     }
   });
+
+  start();
+  textarea.focus();
 })();
 </script>
 </body>

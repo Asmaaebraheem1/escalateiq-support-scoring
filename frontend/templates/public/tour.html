@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}جولة سريعة — EscalateIQ{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-top:26px">
+  <div>
+    <h1>جولة في 6 شاشات</h1>
+    <p class="muted">نفس المسار اللي بيمشيه فريق الدعم. كل شاشة في سطر واحد: بتبص على إيه، وليه.</p>
+  </div>
+</div>
+
+<div class="col" style="gap:14px;margin-top:18px">
+  {% for number, title, path, label, what, why in [
+    ('١', 'الرسالة بتوصل', '/demo-site', 'موقع عميل', 'العميل بيفتح زرار الشات ويكتب مشكلته. شاشة عادية تماماً — مفيش أي حاجة عن التحليل.', 'ده اللي بيشوفه عميلك. لو ظهر فيه أي رقم أو لون، العميل هيفتكر إن رسالته بتتقري.'),
+    ('٢', 'الدرجة بتظهر', '/login', 'دخول الموظف', 'الرسالة ظهرت في الوارد بدرجة وترتيب. المحادثة اللي عدّت 70 بتبقى فوق وبلون تحذير.', 'قايمة مرتبة = الموظف ما يضيّعش وقت في محادثة هادية وهو سايب واحدة هتولّع.'),
+    ('٣', 'ليه الدرجة دي؟', '/app/', 'المحادثة', 'كل سبب بنقاطه: +25 تهديد، +35 إلغاء. والفرق بين نقاط القواعد ونقاط النموذج ظاهر منفصل.', 'رقم بدون سبب = قرار أعمى. كل نقطة ليها جملة يقراها المشرف.'),
+    ('٤', 'الرد المقترح', '/app/', 'الردود', '3 ردود جاهزة بالعربي. دوسة واحدة بتحطها في الصندوق. الإرسال قرار الموظف.', 'الـAI بيسرّع الكتابة، مش بياخد القرار. ما فيش إرسال تلقائي في أي مسار.'),
+    ('٥', 'القاعدة اتظبطت', '/app/rules', 'القواعد', 'قاعدة جديدة: أي رسالة فيها "بطة" تاخد +40. جرّبها في الصندوق قبل الحفظ، وبعدها شوف أثرها على آخر 25 محادثة.', 'العميل بيعرف فريقه أحسن منك. القاعدة بيانات، مش كود.'),
+    ('٦', 'الأسبوع كله', '/app/analytics', 'التحليلات', 'أكتر أسباب التصعيد، النوايا، الحجم اليومي، ودقة التقييمات.', 'ده الرقم اللي بيتقدّم في اجتماع الإدارة، مش لقطة شاشة لمحادثة.')
+  ] %}
+  <div class="card">
+    <div class="body row" style="gap:16px;align-items:flex-start">
+      <span class="step-num">{{ number }}</span>
+      <div class="grow">
+        <div class="row between wrap" style="gap:8px">
+          <div>
+            <b>{{ title }}</b>
+            <div class="tiny muted mono">{{ path }}</div>
+          </div>
+          <span class="badge neutral">{{ label }}</span>
+        </div>
+        <p class="small" style="margin:10px 0 6px">{{ what }}</p>
+        <p class="small muted" style="margin:0"><b style="color:var(--teal-dark)">ليه:</b> {{ why }}</p>
+        <a class="btn small ghost" style="margin-top:10px" href="{{ path if path != '/app/' or current_user else url_for('auth.login') }}">
+          {{ 'افتح' if current_user or path in ['/demo-site'] else 'دخول الأول' }}
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="head"><h3>حسابات جاهزة للتجربة</h3></div>
+  <div class="table">
+    <div class="table-head row"><span style="flex:1.2">البريد</span><span style="flex:.8">الباسورد</span><span style="flex:1.6">بيشوف إيه</span></div>
+    {% for email, password, role in [
+      ('demo@escalateiq.dev', 'Demo12345', 'كل حاجة — مسؤول مساحة'),
+      ('supervisor@noor-telecom.test', 'Passw0rd!', 'تصعيدات + قواعد + تحليلات'),
+      ('agent@noor-telecom.test', 'Passw0rd!', 'الوارد والسجل بس'),
+      ('owner@escalateiq.dev', 'Admin12345', 'لوحة المنصة /admin')
+    ] %}
+    <div class="table-row row">
+      <span style="flex:1.2" class="mono tiny">{{ email }}</span>
+      <span style="flex:.8" class="mono tiny">{{ password }}</span>
+      <span style="flex:1.6" class="small muted">{{ role }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="body">
+    <p class="tiny muted">
+      الحسابات دي بتتعمل بأمر <span class="mono">flask seed</span>. لو القاعدة فاضية، شغّله الأول.
+    </p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="body row between wrap" style="gap:12px">
+    <div>
+      <b>عايز القايمة الكاملة بكل صفحة؟</b>
+      <p class="tiny muted" style="margin:4px 0 0">خريطة الموقع فيها كل مسار ووظيفته والدور اللي بيدخله.</p>
+    </div>
+    <a class="btn small" href="{{ url_for('public.site_map') }}">خريطة الموقع</a>
+  </div>
+</div>
+{% endblock %}

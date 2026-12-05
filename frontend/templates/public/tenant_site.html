@@ -14,13 +14,9 @@
     .site-nav a { color: var(--body); font-size: 14px; font-weight: 600; }
     .bundle { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
     .bundle b.price { display: block; font-size: 26px; margin: 8px 0; }
-    .chat-fab { position: fixed; bottom: 22px; left: 22px; width: 56px; height: 56px; border-radius: 50%; border: none; background: #0e6f7a; color: #fff; cursor: pointer; box-shadow: 0 10px 26px rgba(14,111,122,.35); display: grid; place-items: center; z-index: 999; }
-    .chat-panel { position: fixed; bottom: 92px; left: 22px; width: 360px; max-width: calc(100vw - 32px); height: 500px; max-height: calc(100vh - 130px); background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(18,32,43,.22); display: none; flex-direction: column; overflow: hidden; z-index: 999; }
-    .chat-panel.on { display: flex; }
-    .chat-panel .cp-head { background: #0e6f7a; color: #fff; padding: 12px 14px; font-weight: 700; font-size: 14px; }
-    .chat-panel .cp-body { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: #f7f9fb; }
-    .chat-panel .cp-foot { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
-    .chat-panel .cp-note { font-size: 11px; color: #56677a; text-align: center; padding: 6px; background: #fff; }
+    .demo-tip { position: fixed; bottom: 22px; right: 22px; max-width: 280px; background: #12202b; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.7; z-index: 998; box-shadow: 0 10px 26px rgba(18,32,43,.25); }
+    .demo-tip b { color: #7fd0d8; }
+    .demo-tip button { background: none; border: 0; color: #9fb1bf; font-size: 11px; cursor: pointer; padding: 0; margin-top: 6px; }
   </style>
 </head>
 <body style="background:#fff">
@@ -59,46 +55,23 @@
     {% endfor %}
   </div>
   <p class="tiny muted" style="margin-top:16px">
-    الصفحة دي موقع وهمي لعرض الويدجت. كل الأرقام والأسماء من نسج الخيال.
+    الصفحة دي موقع وهمي لعرض الويدجت الحقيقي. كل الأرقام والأسماء من نسج الخيال.
   </p>
 </section>
 
-<button class="chat-fab" id="fab" onclick="toggleChat()" aria-label="افتح الشات">
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>
-  </svg>
-</button>
-
-<div class="chat-panel" id="panel">
-  <div class="cp-head">دعم نور</div>
-  <div class="cp-body" id="cpBody">
-    <div class="bubble visitor">أهلاً، محتاج أتكلم مع حد بخصوص فاتورة الشهر ده</div>
-  </div>
-  <div class="cp-note">الويدجت الحقيقي بيبني محادثة باسم العميل ويبعت الدرجة للوحة على طول.</div>
-  <div class="cp-foot">
-    <input class="input" id="cpInput" placeholder="اكتب رسالتك…">
-    <button class="btn primary small" onclick="sendDemo()">إرسال</button>
-  </div>
+<div class="demo-tip" id="demoTip">
+  <b>دي محاكاة للعميل.</b>
+  الشات اللي تحت ده <span class="mono">embed.js</span> الحقيقي. ابعت رسالة، وبعدين افتح
+  <a href="{{ url_for('inbox.desk') }}" style="color:#7fd0d8">لوحة الموظف</a> وشوف الدرجة.
+  <br><button onclick="document.getElementById('demoTip').remove()">إخفاء</button>
 </div>
 
-<script>
-function toggleChat() {
-  document.getElementById('panel').classList.toggle('on');
-}
-function sendDemo() {
-  var input = document.getElementById('cpInput');
-  var body = document.getElementById('cpBody');
-  if (!input.value.trim()) return;
-  var mine = document.createElement('div');
-  mine.className = 'bubble agent';
-  mine.textContent = input.value.trim();
-  body.appendChild(mine);
-  input.value = '';
-  body.scrollTop = body.scrollHeight;
-}
-document.getElementById('cpInput').addEventListener('keydown', function (event) {
-  if (event.key === 'Enter') { event.preventDefault(); sendDemo(); }
-});
-</script>
+{% if sample_key %}
+  <script src="{{ request.url_root.rstrip('/') }}/embed.js" data-key="{{ sample_key }}" data-lang="ar" data-position="left" async></script>
+{% else %}
+  <div class="demo-tip" style="bottom:auto;top:100px">
+    مفيش قناة مفعّلة. شغّل <span class="mono">flask seed</span> وبعدين اعمل تحديث للصفحة.
+  </div>
+{% endif %}
 </body>
 </html>

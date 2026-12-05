@@ -1,11 +1,10 @@
-{# A fake customer site with the real widget script installed, to show the flow end to end. #}
 {% extends 'base.html' %}
 {% block title %}تجربة الويدجت — EscalateIQ{% endblock %}
 {% block content %}
 <div class="page-head" style="margin-top:26px">
   <div>
     <h1>الويدجت على موقع عميل</h1>
-    <p class="muted">الدور ده هو اللي بيتحط قبل <span class="mono">&lt;/body&gt;</span>. الدوس على الزرار بيفتح iframe معزول.</p>
+    <p class="muted">الدور ده هو اللي بيتحط قبل <span class="mono">&lt;/body&gt;</span>. الدوس على الزرار بيفتح شات في نافذة — والعميل ما يشوفش غير الشات.</p>
   </div>
 </div>
 
@@ -35,6 +34,32 @@ EscalateIQ.setVisitor("منى");</pre>
       <p class="muted">لو عندك بيانات العميل بعد تسجيل الدخول، ابعت اسمه بـ <span class="mono">setVisitor</span> بدل ما تسأله تاني.</p>
       <a class="btn small primary" href="{{ url_for('public.demo_site') }}">شوفه على صفحة تجريبية</a>
     </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="head"><h3>اللي بيشوفه العميل مقابل اللي بيشوفه الموظف</h3></div>
+  <div class="body">
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+      <div class="alert-item">
+        <div>
+          <b class="small">العميل — شاشة الشات</b>
+          <p class="tiny muted" style="margin:4px 0 0">رسايله وردود الدعم. خلاص. مفيش درجة، مفيش "تحليل"، مفيش أي ذكر للـAI.</p>
+        </div>
+      </div>
+      <div class="alert-item amber">
+        <div>
+          <b class="small">الموظف — لوحة العمل</b>
+          <p class="tiny muted" style="margin:4px 0 0">الدرجة، الأسباب بالنقاط، المشاعر، 3 ردود مقترحة، والملخص. كل اللي الـAI بيعمله.</p>
+        </div>
+      </div>
+    </div>
+    {% if not sample_key %}
+      <p class="tiny muted" style="margin-top:12px">
+        مفيش قناة مفعّلة في قاعدة البيانات، فالسكربت فوق بيظهر بمفتاح وهمي.
+        شغّل <span class="mono">flask seed</span> والزرار هيشتغل فعلاً.
+      </p>
+    {% endif %}
   </div>
 </div>
 {% endblock %}
