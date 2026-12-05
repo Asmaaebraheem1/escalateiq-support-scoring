@@ -1,0 +1,32 @@
+{% extends 'app/layout.html' %}
+{% block title %}سجل المحادثات — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <h1>سجل المحادثات</h1>
+  <a class="btn small" href="{{ url_for('inbox.export_csv') }}">CSV</a>
+</div>
+<div class="card">
+  <div class="table">
+    <div class="table-head row">
+      <span style="flex:.5">#</span>
+      <span style="flex:1.4">العميل</span>
+      <span style="flex:1.4">الموضوع</span>
+      <span style="flex:.5">الدرجة</span>
+      <span style="flex:.7">الحالة</span>
+      <span style="flex:.7">التاريخ</span>
+    </div>
+    {% for convo in conversations %}
+    <a class="table-row row" href="{{ url_for('inbox.conversation', conversation_id=convo.id) }}">
+      <span style="flex:.5" class="mono tiny">{{ convo.id }}</span>
+      <span style="flex:1.4" class="small">{{ convo.visitor_name or convo.visitor_ref }}</span>
+      <span style="flex:1.4" class="small muted">{{ convo.subject or '—' }}</span>
+      <span style="flex:.5"><span class="score s{{ convo.level }}">{{ convo.score }}</span></span>
+      <span style="flex:.7"><span class="badge {{ 'critical' if convo.status == 'escalated' else 'normal' if convo.status == 'resolved' else 'neutral' }}">{{ convo.status|status_label }}</span></span>
+      <span style="flex:.7" class="tiny muted">{{ convo.created_at.strftime('%d/%m %H:%M') }}</span>
+    </a>
+    {% else %}
+    <div class="empty">مفيش محادثات مسجلة.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

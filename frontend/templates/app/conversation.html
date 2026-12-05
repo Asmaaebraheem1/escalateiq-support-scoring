@@ -1,0 +1,111 @@
+{% extends 'app/layout.html' %}
+{% block title %}محادثة #{{ conversation.id }} — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>{{ conversation.visitor_name or conversation.visitor_ref }}</h1>
+    <p class="muted small">
+      {{ conversation.subject or 'بدون موضوع' }} ·
+      {{ conversation.created_at.strftime('%d %b %H:%M') }} ·
+      <span class="badge {{ ['normal','watch','risk','critical'][conversation.level] }}">{{ conversation.level|level_label }}</span>
+    </p>
+  </div>
+  <div class="row" style="gap:8px">
+    <form class="inline-form" method="post" action="{{ url_for('inbox.status', conversation_id=conversation.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="status" value="{{ 'resolved' if conversation.status != 'resolved' else 'open' }}">
+      <button class="btn small {{ 'primary' if conversation.status != 'resolved' }}" type="submit">
+        {{ 'إغلاق المحادثة' if conversation.status != 'resolved' else 'إعادة الفتح' }}
+      </button>
+    </form>
+    <form class="inline-form" method="post" action="{{ url_for('inbox.status', conversation_id=conversation.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="status" value="escalated">
+      <button class="btn small ghost" type="submit">تصعيد</button>
+    </form>
+  </div>
+</div>
+
+<div class="desk" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>المحادثة</h3><span class="tiny muted">{{ messages|length }} رسالة</span></div>
+    <div class="chat" id="chat" style="padding:16px">
+      {% for message in messages %}
+        <div class="bubble {{ 'visitor' if message.sender == 'visitor' else 'agent' }}">
+          {{ message.body }}
+          <span class="meta">{{ message.created_at.strftime('%H:%M') }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="body" style="border-top:1px solid var(--line)">
+      <form method="post" action="{{ url_for('inbox.reply', conversation_id=conversation.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea class="input" id="replyBox" name="body" rows="4" placeholder="اكتب الرد…" required></textarea>
+        <div class="row between" style="margin-top:10px">
+          <span class="tiny muted">الرسالة بتوصل للعميل في الويدجت على طول.</span>
+          <button class="btn primary" type="submit">إرسال</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col" style="gap:14px">
+    <div class="card">
+      <div class="head"><h3>ليه الدرجة {{ conversation.score }}؟</h3></div>
+      <div class="body col" style="gap:8px">
+        {% if analysis %}
+          {% for reason in analysis.reasons %}
+          <div class="why-row row between">
+            <span class="small">{{ reason.label }}</span>
+            <span class="badge {{ 'critical' if reason.pts >= 25 else 'watch' }}">+{{ reason.pts }}</span>
+          </div>
+          {% endfor %}
+          <div class="row between" style="margin-top:6px;border-top:1px solid var(--line-soft);padding-top:8px">
+            <span class="small muted">قواعد</span><b class="small">{{ analysis.rules_points }}</b>
+          </div>
+          <div class="row between">
+            <span class="small muted">ذكاء اصطناعي</span>
+            <b class="small">{{ analysis.model_points }}{% if not analysis.used_model %} <span class="tiny muted">(قواعد فقط)</span>{% endif %}</b>
+          </div>
+          <div class="row between">
+            <span class="small muted">النية</span><b class="small">{{ analysis.intent|intent_label }}</b>
+          </div>
+        {% else %}
+          <p class="small muted">لسه مفيش تحليل محفوظ لهذه المحادثة.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h3>ردود مقترحة</h3></div>
+      <div class="body col" style="gap:8px">
+        {% for reply in (analysis.suggestions if analysis else []) %}
+          <button class="rule-sentence" type="button" onclick="useSuggestion(this)" style="text-align:start">{{ reply }}</button>
+        {% else %}
+          <p class="small muted">مفيش اقتراحات — النموذج مش متاح، والقواعد شغالة.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h3>تقييم الالتقاط</h3></div>
+      <div class="body row" style="gap:8px">
+        <form class="inline-form" method="post" action="{{ url_for('inbox.feedback', conversation_id=conversation.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="verdict" value="ok">
+          <button class="btn small" type="submit">👍 صح</button>
+        </form>
+        <form class="inline-form" method="post" action="{{ url_for('inbox.feedback', conversation_id=conversation.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="verdict" value="wrong">
+          <button class="btn small ghost" type="submit">👎 غلط</button>
+        </form>
+        <form class="inline-form" method="post" action="{{ url_for('inbox.build_summary', conversation_id=conversation.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small ghost" type="submit">لخّص للمشرف</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "escalateiq-ai"
+version = "1.1.0"
+description = "Arabic-first escalation scoring: model layer with a strict JSON contract and rules fallback"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["requests>=2.31"]
+
+[tool.setuptools]
+packages = ["escalateiq_ai"]
+package-dir = { "escalateiq_ai" = "." }

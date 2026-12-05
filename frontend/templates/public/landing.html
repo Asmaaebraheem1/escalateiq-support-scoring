@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}EscalateIQ — اعرف إن العميل هيسيبك قبل ما يسيبك{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-inner">
+    <div class="col" style="gap:18px">
+      <span class="eyebrow">خدمة عملاء · عربي أولاً</span>
+      <h1>اعرف إن العميل هيسيبك<br>قبل ما يسيبك.</h1>
+      <p class="muted" style="font-size:17px;line-height:1.9">
+        EscalateIQ بيقرأ كل رسالة داخلة، بيديها درجة 0–100 لمخاطر التصعيد،
+        ويقولك <b>ليه</b> بالبنط، ويقترح 3 ردود. الموظف هو اللي بيقرر ويبعت.
+      </p>
+      <div class="row wrap" style="gap:10px">
+        <a class="btn primary" href="{{ url_for('auth.signup') }}">افتح تجربة 14 يوم</a>
+        <a class="btn" href="{{ url_for('public.simulator') }}">جرّب رسالة دلوقتي</a>
+      </div>
+      <div class="row wrap" style="gap:16px;margin-top:6px">
+        <span class="tiny muted">بدون كارت بنكي</span>
+        <span class="tiny muted">·</span>
+        <span class="tiny muted">بيانات العملاء متخفية قبل أي تحليل</span>
+        <span class="tiny muted">·</span>
+        <span class="tiny muted">القرار بشري دايماً</span>
+      </div>
+    </div>
+
+    <div class="mock" id="how">
+      <div class="row between" style="margin-bottom:10px">
+        <b class="small">قائمة الانتظار</b>
+        <span class="tiny muted">مباشر</span>
+      </div>
+      <div class="col" style="gap:8px">
+        {% for name, score, reason, level in [
+          ('منى عبد الله', 88, 'تهديد شكوى + إلغاء', 3),
+          ('كريم فؤاد', 64, 'تكرار شكوى + غضب', 2),
+          ('سارة سمير', 41, 'انتظار طويل', 2),
+          ('أحمد سالم', 12, 'استفسار عادي', 1)
+        ] %}
+        <div class="mini-row row between">
+          <div>
+            <b class="small">{{ name }}</b>
+            <div class="tiny muted">{{ reason }}</div>
+          </div>
+          <span class="score s{{ level }}">{{ score }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="mini-bubble" style="margin-top:12px">
+        «زفت، خصمتوا مني مرتين وهشتكي على جهاز حماية المستهلك»
+        <div class="row between" style="margin-top:8px">
+          <span class="badge critical">88</span>
+          <span class="tiny muted">25 تهديد + 30 خصم + 35 نية</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>المشكلة اللي بنحلها</h2>
+    <p class="muted">إشارات الخروج في الدعم العربي ضمنية، والتقارير بتوصل بعد ما العميل يمشي.</p>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><div class="body">
+      <h3>«زهقت» مش رقم</h3>
+      <p class="small muted">موديلات المشاعر العامة بتفشل في اللهجة المصرية، وما بتشرحش ليه.</p>
+    </div></div>
+    <div class="card"><div class="body">
+      <h3>الغضب بيتقال مرة واحدة</h3>
+      <p class="small muted">«كل مرة نفس المشكلة» هي لحظة القرار. لو عدّت، العميل بيمشي.</p>
+    </div></div>
+    <div class="card"><div class="body">
+      <h3>الصندوق الأسود مرفوض</h3>
+      <p class="small muted">المشرف لازم يقدر يدافع عن ترتيب القايمة. عشان كده كل درجة معاها أسباب بالبنط.</p>
+    </div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>إزاي بيشتغل — 4 خطوات</h2>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    {% for title, body in [
+      ('تنظيف وتخفي', 'نص عربي موحّد، وبعدها إخفاء الكارت والموبايل والإيميل قبل التخزين وقبل أي تحليل.'),
+      ('القواعد بتلوّن', 'لكسيكون مصري + قواعدك إنت. كل إشارة ليها نقاط وسبب مكتوب.'),
+      ('النموذج بيضيف', 'موديل مجاني عبر OpenRouter، JSON مُتحقَّق منه، أقصى 60 نقطة، وبكاش.'),
+      ('بشري بيقرر', '3 ردود مقترحة، مش إرسال تلقائي. تصعيد عند 70 افتراضياً.')
+    ] %}
+    <div class="card"><div class="body">
+      <div class="step-num">{{ loop.index }}</div>
+      <b style="display:block;margin-top:10px">{{ title }}</b>
+      <p class="small muted" style="margin-top:6px">{{ body }}</p>
+    </div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>الانتصار الصغير: نفس الرسالة، قبل وبعد</h2>
+  </div>
+  <div class="compare">
+    <div class="card"><div class="body">
+      <span class="badge neutral">قواعد فقط</span>
+      <h3 style="margin-top:10px">62</h3>
+      <p class="small muted">25 تهديد + 35 إلغاء + 2 استرداد. عدّت العتبة أهو.</p>
+    </div></div>
+    <div class="card"><div class="body">
+      <span class="badge critical">قواعد + ذكاء</span>
+      <h3 style="margin-top:10px">92</h3>
+      <p class="small muted">+30 من النموذج: غضب 84، إلحاح 90، اتجاه صاعد.</p>
+    </div></div>
+  </div>
+  <p class="tiny muted" style="margin-top:10px">النموذج بيضيف دقة، لكنه أبداً مش شرط لتشغيل المنتج. لو وقع، القواعد شغالة.</p>
+</section>
+
+<section class="section" id="sectors">
+  <div class="section-head"><h2>لمين؟</h2></div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    {% for name, line in [
+      ('اتصالات', 'إلغاء الخط، خصم مكرر، تغطية سيئة.'),
+      ('بنوك', 'اعتراض على خصم، احتيال، شكوى رسمية.'),
+      ('تجارة إلكترونية', 'طلب متأخر، استرداد، منتج مختلف.'),
+      ('توصيل', 'طلبات ضايعة، تأخير، تعويض.')
+    ] %}
+    <div class="sector-card"><b>{{ name }}</b><p class="small muted">{{ line }}</p></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" id="inside">
+  <div class="section-head"><h2>إيه اللي جوّه</h2></div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    {% for ar, en, desc, endpoint in [
+      ('لوحة الموظف', 'Agent desk', 'قايمة مرتبة بالمخاطر، أسباب بالبنط، 3 ردود، تقييم صح/غلط.', 'inbox.desk'),
+      ('القواعد والمحاكي', 'Rules + simulator', 'تعديل بدون كود، اختبار قبل الحفظ، وإعادة تقييم آخر 25 محادثة.', 'rules.index'),
+      ('التحليلات', 'Analytics', 'أكتر الأسباب، النية، الحجم اليومي، وتصدير CSV.', 'inbox.analytics'),
+      ('مختبر النموذج', 'Model lab', 'مكالمة حقيقية، سجل latency و tokens، ومراجعة تقييمات الموظفين.', 'settings.lab'),
+      ('الاشتراك', 'Billing', 'باقات، تجربة 14 يوم، فواتير (مدفوعات ديمو).', 'settings.billing'),
+      ('ويدجت مدمج', 'Widget', 'سكربت واحد + iframe معزول، ورسالة العميل بتوصل اللوحة فوراً.', 'settings.channels')
+    ] %}
+    <div class="card"><div class="body">
+      <b>{{ ar }}</b>
+      <div class="tiny muted">{{ en }}</div>
+      <p class="small muted" style="margin:8px 0 12px">{{ desc }}</p>
+      <a class="btn small ghost" href="{{ url_for(endpoint) }}">{{ 'افتح' if current_user else 'دخول' }}</a>
+    </div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="cta card">
+    <div class="body row between wrap" style="gap:16px;align-items:center">
+      <div>
+        <h2 style="margin:0">جرّب رسالة من عملائك الآن</h2>
+        <p class="muted small" style="margin:6px 0 0">المحاكي مجاني، مش بيسجّل حاجة، ومش بيبعت للنموذج.</p>
+      </div>
+      <div class="row" style="gap:10px">
+        <a class="btn primary" href="{{ url_for('public.simulator') }}">افتح المحاكي</a>
+        <a class="btn" href="{{ url_for('public.pricing') }}">الأسعار</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

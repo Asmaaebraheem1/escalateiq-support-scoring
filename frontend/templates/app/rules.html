@@ -1,0 +1,141 @@
+{% extends 'app/layout.html' %}
+{% block title %}القواعد — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>القواعد</h1>
+    <p class="muted small">القاعدة بيانات مش كود. عدّلها، جرّبها في المحاكي، وشوف أثرها على آخر 25 محادثة.</p>
+  </div>
+  <div class="row" style="gap:8px">
+    <a class="btn small" href="{{ url_for('rules.simulator') }}">المحاكي</a>
+    <form class="inline-form" method="post" action="{{ url_for('rules.replay') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn small primary" type="submit">أعد التقييم</button>
+    </form>
+  </div>
+</div>
+
+{% if test_result %}
+<div class="card" style="margin-bottom:16px">
+  <div class="head"><h3>نتيجة التجربة</h3><span class="badge {{ ['normal','watch','risk','critical'][test_result.level] }}">{{ test_result.points }}/100</span></div>
+  <div class="body col" style="gap:8px">
+    <div class="small muted">النص بعد التخفي: <span class="mono">{{ test_result.redacted }}</span></div>
+    {% for reason in test_result.reasons %}
+      <div class="row between"><span class="small">{{ reason.label }}</span><span class="badge">{{ reason.pts }}</span></div>
+    {% else %}
+      <p class="small muted">القاعدة ما اشتغلتش على النص ده.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>القواعد الحالية</h3><span class="tiny muted">{{ rules|length }}</span></div>
+    <div class="table">
+      {% for rule in rules %}
+      <div class="table-row" style="align-items:flex-start">
+        <div style="flex:2">
+          <b class="small">{{ rule.title_ar }}</b>
+          <div class="tiny muted">{{ rule.title_en }} · {{ 'و' if rule.join_mode == 'and' else 'أو' }} · v{{ rule.version }}</div>
+          <div class="chip-row" style="margin-top:6px">
+            {% for condition in rule.conditions %}
+              <span class="badge neutral">{{ condition.type }}: {{ condition.value }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="row" style="gap:6px;flex:1;justify-content:flex-end">
+          <span class="badge {{ 'normal' if rule.enabled else 'neutral' }}">{{ 'مفعّلة' if rule.enabled else 'متوقفة' }}</span>
+          <a class="btn small ghost" href="{{ url_for('rules.index', edit=rule.id) }}">تعديل</a>
+          <form class="inline-form" method="post" action="{{ url_for('rules.toggle', rule_id=rule.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small ghost" type="submit">{{ 'إيقاف' if rule.enabled else 'تشغيل' }}</button>
+          </form>
+          <form class="inline-form" method="post" action="{{ url_for('rules.delete', rule_id=rule.id) }}" onsubmit="return confirm('حذف القاعدة؟')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small ghost danger-text" type="submit">حذف</button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty">مفيش قواعد خاصة. في 3 قواعد أساسية جاهزة لما تعمل حساب جديد.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h3>{{ 'تعديل قاعدة' if editing else 'قاعدة جديدة' }}</h3></div>
+    <div class="body">
+      <form method="post" action="{{ url_for('rules.save') }}" class="col" style="gap:12px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if editing %}<input type="hidden" name="rule_id" value="{{ editing.id }}">{% endif %}
+        <div class="row" style="gap:10px">
+          <label class="col grow" style="gap:6px">
+            <span class="small bold">الاسم بالعربي</span>
+            <input class="input" name="title_ar" value="{{ editing.title_ar if editing else '' }}" required>
+          </label>
+          <label class="col grow" style="gap:6px">
+            <span class="small bold">الاسم بالإنجليزي</span>
+            <input class="input" name="title_en" value="{{ editing.title_en if editing else '' }}">
+          </label>
+        </div>
+        <label class="col" style="gap:6px">
+          <span class="small bold">الربط</span>
+          <select class="input" name="join_mode">
+            <option value="and" {{ 'selected' if not editing or editing.join_mode == 'and' }}>كل الشروط (و)</option>
+            <option value="or" {{ 'selected' if editing and editing.join_mode == 'or' }}>أي شرط (أو)</option>
+          </select>
+        </label>
+
+        <div class="col" style="gap:8px">
+          <span class="small bold">الشروط</span>
+          {% for row in edit_rows %}
+          <div class="row" style="gap:8px">
+            <select class="input" name="condition_type" style="flex:0 0 130px">
+              {% for kind in condition_types %}
+                <option value="{{ kind.value }}" {{ 'selected' if row.type == kind.value }}>{{ kind.ar }}</option>
+              {% endfor %}
+            </select>
+            <input class="input grow" name="condition_value" value="{{ row.value }}" placeholder="مثال: الغي, هسيبكم">
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="row" style="gap:10px">
+          <label class="col grow" style="gap:6px">
+            <span class="small bold">نقاط القاعدة</span>
+            <input class="input" type="number" name="points" min="0" max="100" value="{{ 10 }}">
+          </label>
+          <label class="col grow" style="gap:6px">
+            <span class="small bold">إجراء (اختياري)</span>
+            <select class="input" name="route">
+              <option value="">بدون</option>
+              <option value="2">تصعيد لمستوى 2</option>
+              <option value="3">تصعيد فوري لمستوى 3</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="row" style="gap:8px;align-items:center">
+          <input type="checkbox" name="enabled" checked>
+          <span class="small">مفعّلة</span>
+        </label>
+
+        <button class="btn primary" type="submit">حفظ القاعدة</button>
+      </form>
+
+      <form method="post" action="{{ url_for('rules.test_rule') }}" style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="title_ar" value="قاعدة تجريبية">
+        <input type="hidden" name="condition_type" value="keywords_any">
+        <label class="col" style="gap:6px">
+          <span class="small bold">جرّب القاعدة على نص</span>
+          <input class="input" name="condition_value" placeholder="كلمات للاختبار">
+          <input class="input" name="text" value="{{ test_text or '' }}" placeholder="الرسالة اللي عايز تختبرها">
+        </label>
+        <button class="btn small ghost" style="margin-top:8px" type="submit">اختبر</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

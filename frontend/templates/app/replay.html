@@ -1,0 +1,31 @@
+{% extends 'app/layout.html' %}
+{% block title %}إعادة التقييم — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <h1>أثر القواعد الحالية على آخر 25 محادثة</h1>
+  <a class="btn small" href="{{ url_for('rules.index') }}">رجوع للقواعد</a>
+</div>
+
+<div class="card">
+  <div class="table">
+    <div class="table-head row">
+      <span style="flex:.6">#</span>
+      <span style="flex:.6">قبل</span>
+      <span style="flex:.6">بعد</span>
+      <span style="flex:.6">الفرق</span>
+      <span style="flex:2">أقوى سبب</span>
+    </div>
+    {% for row in rows %}
+    <div class="table-row row">
+      <span style="flex:.6"><a class="link mono" href="{{ url_for('inbox.conversation', conversation_id=row.conversation) }}">#{{ row.conversation }}</a></span>
+      <span style="flex:.6">{{ row.old }}</span>
+      <span style="flex:.6"><b>{{ row.new }}</b></span>
+      <span style="flex:.6" class="{{ 'danger-text' if row.delta > 0 else 'muted' }}">{{ '+' if row.delta > 0 }}{{ row.delta }}</span>
+      <span style="flex:2" class="small muted">{{ row.top_reason }}</span>
+    </div>
+    {% else %}
+    <div class="empty">مفيش محادثات كفاية لإعادة التقييم.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

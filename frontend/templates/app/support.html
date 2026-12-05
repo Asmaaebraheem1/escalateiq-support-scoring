@@ -1,0 +1,51 @@
+{% extends 'app/layout.html' %}
+{% block title %}الدعم — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <h1>تذاكر الدعم</h1>
+  <div class="tabs-pill">
+    <a href="{{ url_for('settings.index') }}">العتبات</a>
+    <a href="{{ url_for('settings.team') }}">الفريق</a>
+    <a href="{{ url_for('settings.channels') }}">القنوات</a>
+    <a class="on" href="{{ url_for('settings.support') }}">الدعم</a>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>تذاكرك</h3><span class="tiny muted">{{ tickets|length }}</span></div>
+    <div class="table">
+      {% for ticket in tickets %}
+      <div class="table-row" style="align-items:flex-start">
+        <div style="flex:2">
+          <b class="small">{{ ticket.subject }}</b>
+          <p class="tiny muted" style="margin:4px 0 0">{{ ticket.body[:160] }}</p>
+        </div>
+        <div style="flex:.6"><span class="badge {{ 'critical' if ticket.priority == 'high' else 'neutral' }}">{{ ticket.priority }}</span></div>
+        <div style="flex:.6"><span class="badge {{ 'normal' if ticket.status == 'closed' else 'watch' }}">{{ ticket.status }}</span></div>
+        <div style="flex:.7" class="tiny muted">{{ ticket.created_at.strftime('%d/%m') }}</div>
+      </div>
+      {% else %}
+      <div class="empty">مفيش تذاكر. لو محتاج مساعدة، افتح واحدة.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h3>تذكرة جديدة</h3></div>
+    <div class="body">
+      <form method="post" action="{{ url_for('settings.new_ticket') }}" class="col" style="gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="input" name="subject" placeholder="الموضوع" required>
+        <textarea class="input" name="body" rows="4" placeholder="التفاصيل" required></textarea>
+        <select class="input" name="priority">
+          <option value="normal">عادي</option>
+          <option value="high">مهم</option>
+          <option value="urgent">عاجل</option>
+        </select>
+        <button class="btn primary" type="submit">فتح التذكرة</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EscalateIQ{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% block shell %}
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="{{ url_for('public.landing') }}">
+        <span class="mark">
+          <svg width="18" height="18" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 20 L11 13 L15 17 L23 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        EscalateIQ
+      </a>
+      <nav class="nav">
+        <a href="{{ url_for('public.landing') }}#how">{{ t('إزاي بيشتغل', 'How it works') }}</a>
+        <a href="{{ url_for('public.how_it_works') }}">{{ t('الذكاء الاصطناعي', 'The AI') }}</a>
+        <a href="{{ url_for('public.simulator') }}">{{ t('جرّبها', 'Simulator') }}</a>
+        <a class="{{ 'active' if request.endpoint == 'public.pricing' }}" href="{{ url_for('public.pricing') }}">{{ t('الأسعار', 'Pricing') }}</a>
+        <a href="{{ url_for('public.journey') }}">{{ t('ابدأ', 'Start here') }}</a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="pill-toggle">
+        <a class="{{ 'on' if locale == 'ar' }}" href="{{ url_for('auth.set_language', code='ar') }}">ع</a>
+        <a class="{{ 'on' if locale == 'en' }}" href="{{ url_for('auth.set_language', code='en') }}">EN</a>
+      </div>
+      {% if current_user %}
+        <a class="btn primary small" href="{{ url_for('inbox.desk') }}">{{ t('افتح اللوحة', 'Open dashboard') }}</a>
+      {% else %}
+        <a class="btn small" href="{{ url_for('auth.login') }}">{{ t('دخول', 'Sign in') }}</a>
+        <a class="btn primary small" href="{{ url_for('auth.signup') }}">{{ t('تجربة مجانية', 'Start free') }}</a>
+      {% endif %}
+    </div>
+  </header>
+  <main class="container page">
+    {% include 'partials/flash.html' %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="container row between wrap">
+      <span>© {{ 2026 }} EscalateIQ — {{ t('تقييم مخاطر التصعيد لخدمة العملاء', 'Arabic-first escalation scoring') }}</span>
+      <span class="row">
+        <a href="{{ url_for('public.journey') }}">{{ t('ابدأ من هنا', 'Start here') }}</a>
+        <a href="{{ url_for('public.how_it_works') }}">{{ t('إزاي بيشتغل', 'How it works') }}</a>
+        <a href="{{ url_for('public.simulator') }}">{{ t('جرّبها', 'Simulator') }}</a>
+        <a href="{{ url_for('public.pricing') }}">{{ t('الأسعار', 'Pricing') }}</a>
+      </span>
+    </div>
+  </footer>
+{% endblock %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

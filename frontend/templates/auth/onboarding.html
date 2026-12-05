@@ -1,0 +1,28 @@
+{% extends 'app/layout.html' %}
+{% block title %}البداية — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="card">
+  <div class="head"><h3>أربع خطوات وتكون شغال</h3></div>
+  <div class="body col" style="gap:16px">
+    {% set steps = [
+      ('1', 'ركّب الويدجت', 'انسخ السكربت من صفحة القنوات وحطه قبل </body> في موقعك.'),
+      ('2', 'عدّل القواعد', 'ابدأ من القواعد الجاهزة، وجرّب أي تعديل في المحاكي قبل الحفظ.'),
+      ('3', 'اضبط العتبة', 'تصعيد عند 70 افتراضياً. غيّرها لو فريقك بيحب يتحرك بدري.'),
+      ('4', 'ادعُ الفريق', 'موظف / مشرف / مسؤول — كل دور بيشوف اللي يخصه بس.')
+    ] %}
+    {% for number, title, body in steps %}
+    <div class="row" style="gap:14px;align-items:flex-start">
+      <span class="step-num">{{ number }}</span>
+      <div>
+        <b>{{ title }}</b>
+        <p class="small muted" style="margin:4px 0 0">{{ body }}</p>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="row" style="gap:10px;margin-top:6px">
+      <a class="btn primary" href="{{ url_for('settings.channels') }}">افتح صفحة القنوات</a>
+      <a class="btn" href="{{ url_for('inbox.desk') }}">روح للوحة الموظف</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

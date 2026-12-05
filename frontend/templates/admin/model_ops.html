@@ -1,0 +1,70 @@
+{% extends 'admin/layout.html' %}
+{% block title %}تشغيل النموذج{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>تشغيل النموذج</h1>
+    <p class="muted small">سجل المكالمات لا يحتوي على نص أي رسالة — بس النوع والمدة والتوكنز والخطأ.</p>
+  </div>
+  <span class="badge {{ 'normal' if not stats.errors else 'watch' }}">{{ stats.ok }}/{{ stats.calls }} ناجحة</span>
+</div>
+
+<div class="row wrap" style="gap:10px;margin-bottom:16px">
+  <div class="card stat"><span class="tiny muted">مكالمات</span><b>{{ stats.calls }}</b></div>
+  <div class="card stat"><span class="tiny muted">أخطاء</span><b class="danger-text">{{ stats.errors }}</b></div>
+  <div class="card stat"><span class="tiny muted">P50</span><b>{{ stats.p50 }}<span class="tiny">ms</span></b></div>
+  <div class="card stat"><span class="tiny muted">P95</span><b>{{ stats.p95 }}<span class="tiny">ms</span></b></div>
+  <div class="card stat"><span class="tiny muted">Tokens</span><b>{{ stats.tokens }}</b></div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>آخر المكالمات</h3></div>
+    <div class="table">
+      <div class="table-head row"><span style="flex:.5">#</span><span style="flex:.7">المساحة</span><span style="flex:.6">النوع</span><span style="flex:.5">ms</span><span style="flex:.5">in</span><span style="flex:.5">out</span><span style="flex:.6">الحالة</span><span style="flex:1.4">خطأ</span></div>
+      {% for call in calls %}
+      <div class="table-row row">
+        <span style="flex:.5" class="mono tiny">{{ call.id }}</span>
+        <span style="flex:.7" class="tiny muted">#{{ call.tenant_id or '—' }}</span>
+        <span style="flex:.6" class="tiny">{{ call.kind }}</span>
+        <span style="flex:.5" class="tiny">{{ call.latency_ms }}</span>
+        <span style="flex:.5" class="tiny muted">{{ call.tokens_in }}</span>
+        <span style="flex:.5" class="tiny muted">{{ call.tokens_out }}</span>
+        <span style="flex:.6"><span class="badge {{ 'normal' if call.ok else 'critical' }}">{{ 'ok' if call.ok else 'err' }}</span></span>
+        <span style="flex:1.4" class="tiny muted">{{ call.error or '—' }}</span>
+      </div>
+      {% else %}
+      <div class="empty">مفيش مكالمات مسجلة.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col" style="gap:14px">
+    <div class="card">
+      <div class="head"><h3>أكتر الأخطاء</h3></div>
+      <div class="body bar-list">
+        {% set top = errors[0][1] if errors else 1 %}
+        {% for message, count in errors %}
+        <div class="bar-row">
+          <span class="tiny">{{ message[:26] }}</span>
+          <div class="bar"><span style="width: {{ (count / top * 100)|round|int }}%"></span></div>
+          <b class="tiny">{{ count }}</b>
+        </div>
+        {% else %}
+        <p class="small muted">مفيش أخطاء — النموذج بيرد عادي.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="body small muted">
+        <b style="display:block;margin-bottom:6px;color:var(--ink)">لو الأخطاء زادت</b>
+        <p>1. راجع المفتاح في متغيرات البيئة.</p>
+        <p>2. شوف لو الموديل المجاني اتغيّر اسمه عند المزوّد.</p>
+        <p>3. الميزانية اليومية (2000) ممكن تكون خلصت.</p>
+        <p style="margin-top:6px">في كل الحالات، القواعد شغالة والدرجة بتتحسب.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

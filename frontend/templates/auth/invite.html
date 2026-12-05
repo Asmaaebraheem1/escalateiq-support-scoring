@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>دعوة — EscalateIQ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <main class="auth-wrap">
+    <section class="auth-main">
+      <h1>انضم لفريق الدعم</h1>
+      <p class="muted">الدعوة على البريد <b>{{ invite.email }}</b> بدور
+        <b>{{ {'admin':'مسؤول','supervisor':'مشرف','agent':'موظف'}.get(invite.role, invite.role) }}</b>.
+      </p>
+      {% include 'partials/flash.html' %}
+      <form method="post" class="col" style="margin-top:20px;gap:14px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="col" style="gap:6px">
+          <span class="small bold">اسمك</span>
+          <input class="input" name="name" placeholder="اسمك الكامل">
+        </label>
+        <label class="col" style="gap:6px">
+          <span class="small bold">كلمة مرور جديدة</span>
+          <input class="input" type="password" name="password" minlength="8" required placeholder="8 حروف على الأقل">
+        </label>
+        <button class="btn primary" type="submit">انضم</button>
+      </form>
+    </section>
+    <aside class="auth-side">
+      <h2 style="color:#fff">الدعوات صالحة 7 أيام</h2>
+      <p style="color:#9FB3C2">لو انتهت، اطلب من مسؤول المساحة إنه يبعت دعوة جديدة من صفحة الفريق.</p>
+    </aside>
+  </main>
+</body>
+</html>

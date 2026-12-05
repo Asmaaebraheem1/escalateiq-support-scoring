@@ -1,0 +1,67 @@
+{% extends 'app/layout.html' %}
+{% block title %}الإعدادات — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <h1>الإعدادات</h1>
+  <div class="tabs-pill">
+    <a class="on" href="{{ url_for('settings.index') }}">العتبات</a>
+    <a href="{{ url_for('settings.team') }}">الفريق</a>
+    <a href="{{ url_for('settings.channels') }}">القنوات</a>
+    <a href="{{ url_for('settings.support') }}">الدعم</a>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>حدود الخطر</h3></div>
+    <div class="body">
+      <form method="post" class="col" style="gap:14px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="col" style="gap:6px">
+          <span class="small bold">تصعيد عند درجة</span>
+          <input class="input" type="number" name="escalate_at" min="30" max="100" value="{{ settings.escalate_at }}">
+          <span class="tiny muted">الافتراضي 70. أقل من كده = الفريق بيتحرك بدري أكتر.</span>
+        </label>
+        <label class="col" style="gap:6px">
+          <span class="small bold">تحذير عند درجة</span>
+          <input class="input" type="number" name="warn_at" min="10" max="99" value="{{ settings.warn_at }}">
+          <span class="tiny muted">لازم تكون أقل من عتبة التصعيد.</span>
+        </label>
+        <label class="col" style="gap:6px">
+          <span class="small bold">وزن النموذج (0–60)</span>
+          <input class="input" type="number" name="model_weight" min="0" max="60" value="{{ settings.model_weight }}">
+          <span class="tiny muted">أقصى نقاط يمكن للنموذج يضيفها. القواعد هي الأساس.</span>
+        </label>
+        <label class="col" style="gap:6px">
+          <span class="small bold">الاحتفاظ بالبيانات (أيام)</span>
+          <input class="input" type="number" name="retention_days" min="7" max="3650" value="{{ settings.retention_days }}">
+        </label>
+        <label class="col" style="gap:6px">
+          <span class="small bold">بريد التنبيهات</span>
+          <input class="input" type="email" name="notify_email" value="{{ settings.notify_email or '' }}" placeholder="ops@company.com">
+        </label>
+        <div class="col" style="gap:8px">
+          <label class="row" style="gap:8px"><input type="checkbox" name="redact_pii" {{ 'checked' if settings.redact_pii }}> <span class="small">تشفير البيانات الشخصية قبل التخزين</span></label>
+          <label class="row" style="gap:8px"><input type="checkbox" name="auto_escalate" {{ 'checked' if settings.auto_escalate }}> <span class="small">تصعيد تلقائي عند تجاوز العتبة</span></label>
+          <label class="row" style="gap:8px"><input type="checkbox" name="auto_summary" {{ 'checked' if settings.auto_summary }}> <span class="small">ملخص تلقائي للمشرف</span></label>
+        </div>
+        <button class="btn primary" type="submit">حفظ</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h3>إيه اللي بيحصل بالأرقام دي؟</h3></div>
+    <div class="body col small" style="gap:10px">
+      <p><b>0–19:</b> طبيعي. لا إجراء.</p>
+      <p><b>20–39:</b> تحت المراقبة. راجعها في وقتها.</p>
+      <p><b>40–{{ settings.escalate_at - 1 }}:</b> مخاطر. ارفع الأولوية.</p>
+      <p><b>≥ {{ settings.escalate_at }}:</b> تصعيد. مشرف بيتحرك فوراً.</p>
+      <div class="alert-item amber">
+        <b>ملاحظة مهمة</b>
+        <p class="tiny" style="margin:4px 0 0">تغيير العتبة بيأثر على الرسائل الجديدة فقط. استخدم «أعد التقييم» لمقارنة القديم.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

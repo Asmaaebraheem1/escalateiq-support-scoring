@@ -1,0 +1,119 @@
+{% extends 'app/layout.html' %}
+{% block title %}مختبر النموذج — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>مختبر النموذج</h1>
+    <p class="muted small">شوف اللي النموذج بيرجّعه فعلاً، وقارنه بالقواعد، وراجع الدقة.</p>
+  </div>
+  <span class="badge {{ 'normal' if model_enabled else 'watch' }}">
+    {{ 'النموذج مفعّل' if model_enabled else 'قواعد فقط — مفيش مفتاح API' }}
+  </span>
+</div>
+
+<div class="row wrap" style="gap:10px;margin-bottom:16px">
+  <div class="card stat"><span class="tiny muted">مكالمات</span><b>{{ stats.calls }}</b></div>
+  <div class="card stat"><span class="tiny muted">ناجحة</span><b>{{ stats.ok }}</b></div>
+  <div class="card stat"><span class="tiny muted">فاشلة</span><b class="danger-text">{{ stats.errors }}</b></div>
+  <div class="card stat"><span class="tiny muted">P50</span><b>{{ stats.p50 }}<span class="tiny">ms</span></b></div>
+  <div class="card stat"><span class="tiny muted">P95</span><b>{{ stats.p95 }}<span class="tiny">ms</span></b></div>
+  <div class="card stat"><span class="tiny muted">Tokens</span><b>{{ stats.tokens }}</b></div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)">
+  <div class="card">
+    <div class="head"><h3>جرّب نص</h3><span class="tiny muted">prompt {{ prompt_version }}</span></div>
+    <div class="body">
+      <form method="post" action="{{ url_for('settings.lab_run') }}" class="col" style="gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea class="input" name="text" rows="5" placeholder="أنا زهقت، كل مرة نفس المشكلة وهالغي الاشتراك">{{ sample or '' }}</textarea>
+        <button class="btn primary" type="submit">شغّل التحليل</button>
+      </form>
+
+      {% if run %}
+      <div class="col" style="gap:8px;margin-top:16px;border-top:1px solid var(--line-soft);padding-top:12px">
+        <div class="row between">
+          <b>الدرجة {{ run.score }}</b>
+          <span class="badge {{ ['normal','watch','risk','critical'][run.level] }}">{{ run.level|level_label }}</span>
+        </div>
+        <div class="row between small"><span class="muted">قواعد</span><b>{{ run.rules_points }}</b></div>
+        <div class="row between small"><span class="muted">نموذج</span><b>{{ run.model_points }}</b></div>
+        <div class="row between small"><span class="muted">النية</span><b>{{ run.intent|intent_label }}</b></div>
+        <div class="row between small"><span class="muted">الاتجاه</span><b>{{ run.trend }}</b></div>
+        {% if run.model_error %}<div class="alert-item amber"><b>خطأ النموذج</b><p class="tiny" style="margin:4px 0 0">{{ run.model_error }}</p></div>{% endif %}
+        <div class="small muted">النص بعد التخفي:</div>
+        <div class="rule-sentence mono small">{{ run.redacted }}</div>
+        {% for reply in run.suggestions %}
+          <div class="rule-sentence small" style="text-align:start">{{ reply }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col" style="gap:14px">
+    <div class="card">
+      <div class="head"><h3>سجل المكالمات</h3></div>
+      <div class="table">
+        <div class="table-head row"><span style="flex:.6">#</span><span style="flex:.7">النوع</span><span style="flex:.6">ms</span><span style="flex:.6">الحالة</span><span style="flex:1.4">الخطأ</span></div>
+        {% for call in calls %}
+        <div class="table-row row">
+          <span style="flex:.6" class="mono tiny">{{ call.id }}</span>
+          <span style="flex:.7" class="tiny">{{ call.kind }}</span>
+          <span style="flex:.6" class="tiny">{{ call.latency_ms }}</span>
+          <span style="flex:.6"><span class="badge {{ 'normal' if call.ok else 'critical' }}">{{ 'ok' if call.ok else 'error' }}</span></span>
+          <span style="flex:1.4" class="tiny muted">{{ call.error or '—' }}</span>
+        </div>
+        {% else %}
+        <div class="empty">مفيش مكالمات. شغّل نص من الشمال.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h3>إدارة النسخ</h3></div>
+      <div class="body col" style="gap:10px">
+        <p class="small muted">نشر نسخة جديدة بيخلي كل التحليلات الجديدة تتسجل بالنسخة دي.</p>
+        <form class="inline-form" method="post" action="{{ url_for('settings.publish_prompt') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small" type="submit">نشر نسخة</button>
+        </form>
+        <form class="inline-form" method="post" action="{{ url_for('settings.request_retraining') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small ghost" type="submit">طلب مراجعة الحالات الغلط</button>
+        </form>
+        <div class="col" style="gap:4px">
+          {% for version in versions %}
+            <div class="row between small"><span class="mono">{{ version.version }}</span><span class="badge {{ 'normal' if version.active else 'neutral' }}">{{ 'نشطة' if version.active else 'قديمة' }}</span></div>
+          {% else %}
+            <span class="tiny muted">مفيش نسخ مسجلة.</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h3>تقييمات الموظفين</h3></div>
+      <div class="table">
+        {% for row in feedback %}
+        <div class="table-row row">
+          <span style="flex:.8" class="tiny mono">#{{ row.conversation_id }}</span>
+          <span style="flex:.7"><span class="badge {{ 'normal' if row.verdict == 'ok' else 'critical' }}">{{ row.verdict }}</span></span>
+          <span style="flex:1" class="tiny muted">{{ row.note or '—' }}</span>
+          <span style="flex:.7">
+            <form class="inline-form" method="post" action="{{ url_for('settings.review_feedback') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="feedback_id" value="{{ row.id }}">
+              <input type="hidden" name="decision" value="accept">
+              <button class="btn small ghost" type="submit">قبول</button>
+            </form>
+          </span>
+        </div>
+        {% else %}
+        <div class="empty">مفيش تقييمات بعد.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

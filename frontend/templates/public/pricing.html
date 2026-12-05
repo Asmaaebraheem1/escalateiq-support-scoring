@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}الأسعار — EscalateIQ{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-top:30px">
+  <div>
+    <h1>أسعار واضحة، بالجنيه المصري</h1>
+    <p class="muted">كل الباقات فيها: درجة تصعيد، أسباب، ردود مقترحة، تحليلات، وويدجت. الفرق في الحجم.</p>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:18px">
+  {% for plan in plans %}
+  <div class="price-card {{ 'featured' if plan.slug == 'growth' }}">
+    {% if plan.slug == 'growth' %}<span class="badge teal">الأكثر اختياراً</span>{% endif %}
+    <h3>{{ plan.name_ar }}</h3>
+    <p class="small muted">{{ plan.tagline_ar }}</p>
+    <div class="row" style="gap:6px;align-items:baseline;margin:14px 0">
+      {% if plan.price_monthly %}
+        <b style="font-size:30px">{{ plan.price_monthly|egp }}</b><span class="tiny muted">/ شهر</span>
+      {% else %}
+        <b style="font-size:26px">تواصل معنا</b>
+      {% endif %}
+    </div>
+    <ul class="list small">
+      {% for feature in plan.features %}
+        <li class="list-item">✓ {{ feature }}</li>
+      {% endfor %}
+    </ul>
+    <div class="tiny muted" style="margin:12px 0">تجربة {{ plan.trial_days }} يوم · حتى {{ plan.seat_limit }} مستخدم</div>
+    <a class="btn {{ 'primary' if plan.slug == 'growth' }} block" href="{{ url_for('auth.signup') }}">
+      {{ 'ابدأ التجربة' if plan.price_monthly else 'اتكلم مع المبيعات' }}
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:22px">
+  <div class="head"><h3>حاسبة سريعة</h3></div>
+  <div class="body">
+    <div class="row wrap" style="gap:14px;align-items:flex-end">
+      <label class="col" style="gap:6px;flex:1;min-width:180px">
+        <span class="small bold">الباقة</span>
+        <select class="input" id="calcPlan">
+          {% for plan in plans %}
+            {% if plan.price_monthly %}
+            <option value="{{ plan.slug }}" data-price="{{ plan.price_monthly }}" data-seats="{{ plan.seat_limit }}">{{ plan.name_ar }} — {{ plan.price_monthly|egp }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </label>
+      <label class="col" style="gap:6px;flex:0 0 140px">
+        <span class="small bold">مستخدمين</span>
+        <input class="input" type="number" id="calcSeats" value="5" min="1" max="20">
+      </label>
+      <label class="col" style="gap:6px;flex:0 0 160px">
+        <span class="small bold">الدورة</span>
+        <select class="input" id="calcCycle">
+          <option value="1">شهري</option>
+          <option value="10">سنوي (10 شهور)</option>
+        </select>
+      </label>
+      <div class="calc-out card">
+        <span class="tiny muted">التقدير</span>
+        <b id="calcTotal">—</b>
+      </div>
+    </div>
+    <p class="tiny muted" style="margin-top:10px">الحساب تقريبي. الضريبة والخصومات بتتحسب في العرض الرسمي.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="head"><h3>أسئلة متكررة</h3></div>
+  <div class="body col" style="gap:12px">
+    {% for q, a in [
+      ('هل الردود بتتبعت تلقائياً؟', 'لأ. النظام بيقترح، والموظف هو اللي بيبعت — ده قرار تصميمي مش نقص.'),
+      ('لو مفتاح النموذج وقع؟', 'القواعد بتشتغل لوحدها، والدرجة بتتحسب بدون نقاط النموذج، والمنتج ما بيقفش.'),
+      ('بيانات العملاء بتتخزن؟', 'النص بيتم تخفيه (كارت/موبايل/إيميل/رقم قومي/IBAN) قبل التخزين وقبل أي مكالمة.'),
+      ('هل أقدر أعدّل القواعد؟', 'أيوه، من غير كود: كلمات، نية، غضب، وقت انتظار، عدد شكاوى — ومعاها محاكي وإعادة تقييم.')
+    ] %}
+    <details class="accordion">
+      <summary>{{ q }}</summary>
+      <p class="small muted">{{ a }}</p>
+    </details>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var plan = document.getElementById('calcPlan');
+  var seats = document.getElementById('calcSeats');
+  var cycle = document.getElementById('calcCycle');
+  var out = document.getElementById('calcTotal');
+  function fmt(n) { return n.toLocaleString('en-US') + ' ج.م.'; }
+  function update() {
+    if (!plan || !out) return;
+    var price = parseInt(plan.options[plan.selectedIndex].dataset.price, 10) || 0;
+    var count = parseInt(seats.value, 10) || 1;
+    var months = parseInt(cycle.value, 10) || 1;
+    out.textContent = fmt(price * count * months);
+  }
+  [plan, seats, cycle].forEach(function (el) { if (el) el.addEventListener('input', update); });
+  update();
+})();
+</script>
+{% endblock %}

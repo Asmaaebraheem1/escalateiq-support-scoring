@@ -1,0 +1,75 @@
+{% extends 'app/layout.html' %}
+{% block title %}الاشتراك — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <h1>الاشتراك والفواتير</h1>
+  {% if trial_left is not none %}<span class="badge watch">متبقي {{ trial_left }} يوم تجربة</span>{% endif %}
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>الباقة الحالية</h3></div>
+    <div class="body">
+      {% if plan %}
+        <div class="row between">
+          <div>
+            <b>{{ plan.name_ar }}</b>
+            <div class="tiny muted">{{ plan.tagline_ar }}</div>
+          </div>
+          <div class="col center">
+            <b>{{ plan.price_monthly|egp }}</b>
+            <span class="tiny muted">/ شهر</span>
+          </div>
+        </div>
+        <div class="row" style="gap:8px;margin-top:12px">
+          <span class="badge neutral">{{ usage.conversations }} محادثة الشهر ده</span>
+          <span class="badge neutral">{{ usage.messages }} رسالة</span>
+          <span class="badge neutral">{{ usage.model_calls }} مكالمة ذكاء</span>
+        </div>
+      {% else %}
+        <p class="small muted">مفيش باقة مسجلة.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h3>تغيير الباقة</h3></div>
+    <div class="body">
+      <form method="post" action="{{ url_for('settings.subscribe') }}" class="col" style="gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select class="input" name="plan">
+          {% for option in plans %}
+            <option value="{{ option.slug }}" {{ 'selected' if plan and plan.id == option.id }}>{{ option.name_ar }} — {{ option.price_monthly|egp }}</option>
+          {% endfor %}
+        </select>
+        <div class="row" style="gap:10px">
+          <select class="input" name="cycle" style="flex:1">
+            <option value="monthly">شهري</option>
+            <option value="yearly">سنوي (10 شهور)</option>
+          </select>
+          <input class="input" type="number" name="seats" min="1" value="3" style="flex:0 0 110px">
+        </div>
+        <button class="btn primary" type="submit">تأكيد (ديمو — بدون دفع)</button>
+      </form>
+      <p class="tiny muted" style="margin-top:8px">المدفوعات وهمية في هذه النسخة. الفاتورة بتتسجل فقط.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="head"><h3>الفواتير</h3></div>
+  <div class="table">
+    <div class="table-head row"><span style="flex:1">الرقم</span><span style="flex:.7">المبلغ</span><span style="flex:.7">الحالة</span><span style="flex:.8">التاريخ</span></div>
+    {% for invoice in invoices %}
+    <div class="table-row row">
+      <span style="flex:1" class="mono tiny">{{ invoice.number }}</span>
+      <span style="flex:.7">{{ invoice.amount|egp }}</span>
+      <span style="flex:.7"><span class="badge {{ 'normal' if invoice.status == 'paid' else 'watch' }}">{{ invoice.status }}</span></span>
+      <span style="flex:.8" class="tiny muted">{{ invoice.issued_at.strftime('%d/%m/%Y') }}</span>
+    </div>
+    {% else %}
+    <div class="empty">مفيش فواتير.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

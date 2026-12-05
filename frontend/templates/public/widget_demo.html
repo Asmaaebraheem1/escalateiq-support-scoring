@@ -1,0 +1,40 @@
+{# A fake customer site with the real widget script installed, to show the flow end to end. #}
+{% extends 'base.html' %}
+{% block title %}تجربة الويدجت — EscalateIQ{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-top:26px">
+  <div>
+    <h1>الويدجت على موقع عميل</h1>
+    <p class="muted">الدور ده هو اللي بيتحط قبل <span class="mono">&lt;/body&gt;</span>. الدوس على الزرار بيفتح iframe معزول.</p>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+  <div class="card">
+    <div class="head"><h3>سكربت التركيب</h3></div>
+    <div class="body">
+      <pre class="snippet" id="embedSnippet">&lt;script src="{{ request.url_root.rstrip('/') }}/embed.js" data-key="{{ sample_key or 'pk_xxxxx' }}" data-lang="ar" data-position="left" async&gt;&lt;/script&gt;</pre>
+      <button class="btn small" type="button" onclick="copyText('embedSnippet')">نسخ</button>
+      <div class="col small muted" style="gap:8px;margin-top:14px">
+        <div class="kv row between"><span>data-key</span><b class="mono">إجباري</b></div>
+        <div class="kv row between"><span>data-lang</span><b class="mono">ar | en</b></div>
+        <div class="kv row between"><span>data-position</span><b class="mono">left | right</b></div>
+        <div class="kv row between"><span>data-auto-open</span><b class="mono">true | false</b></div>
+      </div>
+      <p class="tiny muted" style="margin-top:12px">المفتاح بيحدد المساحة. مفيش توكن في السكربت، ومفيش مفتاح API.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h3>مصدر الرسالة</h3></div>
+    <div class="body col small" style="gap:10px">
+      <p>بعد التركيب بقى عندك واجهة جافاسكربت:</p>
+      <pre class="snippet mono">EscalateIQ.open();
+EscalateIQ.close();
+EscalateIQ.setVisitor("منى");</pre>
+      <p class="muted">لو عندك بيانات العميل بعد تسجيل الدخول، ابعت اسمه بـ <span class="mono">setVisitor</span> بدل ما تسأله تاني.</p>
+      <a class="btn small primary" href="{{ url_for('public.demo_site') }}">شوفه على صفحة تجريبية</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

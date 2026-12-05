@@ -1,0 +1,49 @@
+{# The marketing "story" page: what happens in the first hour, week and quarter. #}
+{% extends 'base.html' %}
+{% block title %}ابدأ من هنا — EscalateIQ{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-top:28px">
+  <div>
+    <h1>ابدأ من هنا</h1>
+    <p class="muted">3 خطوات، كل واحدة أقل من 10 دقايق. لو خلصت التلاتة يكون عندك نظام شغال فعلاً.</p>
+  </div>
+</div>
+
+<div class="col" style="gap:16px;margin-top:18px">
+  {% for number, title, minutes, body, cta, endpoint in [
+    ('1', 'افتح مساحة العمل', '3 دقايق', 'تسجيل بالبريد، اسم الشركة، والقطاع. بتاخد اشتراك تجربة 14 يوم وقناة ويدجت جاهزة بمفتاح.', 'سجّل الآن', 'auth.signup'),
+    ('2', 'جرّب رسالة حقيقية', '2 دقيقة', 'خد رسالة عميل حقيقية من آخر أسبوع، والصقها في المحاكي. بص على الأسباب مش الدرجة بس.', 'افتح المحاكي', 'public.simulator'),
+    ('3', 'عدّل عتبة التصعيد', '5 دقايق', 'ابدأ من 70. لو فريقك صغير أو العملاء VIP، نزّلها لـ60 وخلي التحذير عند 45.', 'الإعدادات', 'settings.channels'),
+  ] %}
+  <div class="card">
+    <div class="body row" style="gap:16px;align-items:flex-start">
+      <span class="step-num">{{ number }}</span>
+      <div class="grow">
+        <div class="row between wrap">
+          <b>{{ title }}</b>
+          <span class="badge neutral">{{ minutes }}</span>
+        </div>
+        <p class="small muted" style="margin:6px 0 12px">{{ body }}</p>
+        <a class="btn small" href="{{ url_for(endpoint) }}">{{ cta }}</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="head"><h3>الأسبوع الأول — إيه اللي المفروض تشوفه</h3></div>
+  <div class="body">
+    <div class="timeline">
+      {% for when, what in [
+        ('يوم 1', 'أول 20 رسالة بتتحلل، وبتلاقي 2–3 محادثات كانت هتضيع.'),
+        ('يوم 3', 'ظبط القواعد: شيل القاعدة اللي بتضرب كتير بدون داعي، وزوّد واحدة لسبب متكرر عندك.'),
+        ('يوم 5', 'شوف صفحة التحليلات: أكتر سبب تصعيد عندك في الأسبوع ده إيه؟'),
+        ('يوم 7', 'قارن تقييمات الموظفين: نسبة «صح» لازم تكون فوق 70% قبل ما تعتمد العتبة.')
+      ] %}
+      <div class="tl-item"><div><b class="small">{{ when }}</b><p class="small muted" style="margin:2px 0 0">{{ what }}</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

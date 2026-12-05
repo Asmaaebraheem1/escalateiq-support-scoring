@@ -1,0 +1,56 @@
+{% extends 'app/layout.html' %}
+{% block title %}لوحة الموظف — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>المحادثات المرتبة بالمخاطر</h1>
+    <p class="muted small">كل رسالة بتتحوّل لدرجة 0–100 مع أسبابها. القرار دايمًا بشري.</p>
+  </div>
+  <div class="row" style="gap:8px">
+    <a class="btn small" href="{{ url_for('rules.simulator') }}">اختبر رسالة</a>
+    <a class="btn primary small" href="{{ url_for('settings.channels') }}">سكربت الويدجت</a>
+  </div>
+</div>
+
+<div class="row wrap" style="gap:10px;margin:14px 0 18px">
+  <div class="card stat"><span class="tiny muted">الكل</span><b>{{ stats.total }}</b></div>
+  <div class="card stat"><span class="tiny muted">مفتوحة</span><b>{{ stats.open }}</b></div>
+  <div class="card stat"><span class="tiny muted">مُصعّدة</span><b class="danger-text">{{ stats.escalated }}</b></div>
+  <div class="card stat"><span class="tiny muted">مغلقة</span><b>{{ stats.resolved }}</b></div>
+  <div class="card stat"><span class="tiny muted">متوسط الدرجة</span><b>{{ stats.avg_score }}</b></div>
+</div>
+
+<div class="card">
+  <div class="head">
+    <h3>قائمة الانتظار</h3>
+    <div class="chip-row">
+      {% for key, label in [(None, 'الكل'), ('open', 'مفتوحة'), ('escalated', 'مُصعّدة'), ('resolved', 'مغلقة')] %}
+        <a class="chip {{ 'on' if status == key }}" href="{{ url_for('inbox.desk', status=key) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="table">
+    <div class="table-head row">
+      <span style="flex:2">العميل</span>
+      <span style="flex:1">الموضوع</span>
+      <span style="flex:.6">الدرجة</span>
+      <span style="flex:.8">الحالة</span>
+      <span style="flex:.8">آخر رسالة</span>
+    </div>
+    {% for convo in conversations %}
+    <a class="table-row row" href="{{ url_for('inbox.conversation', conversation_id=convo.id) }}">
+      <span style="flex:2" class="row" style="gap:10px">
+        <span class="avatar">{{ (convo.visitor_name or convo.visitor_ref)[:1] }}</span>
+        <b class="small">{{ convo.visitor_name or convo.visitor_ref }}</b>
+      </span>
+      <span style="flex:1" class="small muted">{{ convo.subject or '—' }}</span>
+      <span style="flex:.6"><span class="score s{{ convo.level }}">{{ convo.score }}</span></span>
+      <span style="flex:.8"><span class="badge {{ ['normal','watch','risk','critical'][convo.level] }}">{{ convo.level|level_label }}</span></span>
+      <span style="flex:.8" class="tiny muted">{{ convo.last_visitor_at|timeago }}</span>
+    </a>
+    {% else %}
+    <div class="empty">مفيش محادثات في الفلتر ده. لو لسه مركّبت الويدجت، ابعت رسالة من صفحة <a class="link" href="{{ url_for('public.widget_demo') }}">تجربة الشات</a>.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

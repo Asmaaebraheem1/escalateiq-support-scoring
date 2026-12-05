@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EscalateIQ{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="{{ url_for('inbox.desk') }}">
+      <span class="mark"><svg width="18" height="18" viewBox="0 0 28 28"><path d="M5 20 L11 13 L15 17 L23 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      EscalateIQ
+    </a>
+    <nav class="nav">
+      {% for item in menu %}
+        <a class="{{ 'active' if request.endpoint == item.endpoint }}" href="{{ url_for(item.endpoint) }}">{{ item.ar if locale == 'ar' else item.en }}</a>
+      {% endfor %}
+    </nav>
+    <div class="spacer"></div>
+    {% if is_platform_admin %}
+      <a class="btn small" href="{{ url_for('platform.overview') }}">لوحة المنصة</a>
+    {% endif %}
+    <div class="pill-toggle">
+      <a class="{{ 'on' if locale == 'ar' }}" href="{{ url_for('auth.set_language', code='ar') }}">ع</a>
+      <a class="{{ 'on' if locale == 'en' }}" href="{{ url_for('auth.set_language', code='en') }}">EN</a>
+    </div>
+    {% if current_tenant %}
+      <a class="badge teal" href="{{ url_for('settings.channels') }}">{{ current_tenant.name_ar if locale == 'ar' else current_tenant.name_en }}</a>
+    {% endif %}
+    {% if current_user %}
+      <div class="row" style="gap:8px;align-items:center">
+        <span class="avatar">{{ current_user.name[:1] }}</span>
+        <span class="small" style="line-height:1.3">
+          <b>{{ current_user.name }}</b><br>
+          <span class="tiny muted">{{ current_role }}</span>
+        </span>
+      </div>
+      <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn small ghost" type="submit">خروج</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+<main class="container page">
+  {% include 'partials/flash.html' %}
+  {% block pane %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

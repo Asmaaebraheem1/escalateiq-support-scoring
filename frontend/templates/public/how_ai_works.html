@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}الذكاء الاصطناعي في EscalateIQ{% endblock %}
+{% block content %}
+<div class="page-head" style="margin-top:26px">
+  <div>
+    <h1>الذكاء الاصطناعي هنا — وحدوده</h1>
+    <p class="muted">النموذج بيضيف قراءة للهجة والمشاعر. القواعد هي الأساس، والقرار بشري.</p>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:18px">
+  <div class="card">
+    <div class="head"><h3>الرحلة الكاملة لرسالة واحدة</h3></div>
+    <div class="body col" style="gap:14px">
+      {% for step, title, body in [
+        ('1', 'تنظيف', 'توحيد الهمزات والتاء المربوطة والأرقام العربية، وحذف التشكيل والتطويل، وتقصير الحروف المكررة.'),
+        ('2', 'تخفي', 'كارت، موبايل مصري ودولي، إيميل، رقم قومي 14 رقم، IBAN. بيتحفظ العدّ فقط.'),
+        ('3', 'قواعد', 'لكسيكون مصري + قواعدك. كل إشارة ليها نقاط وسبب مكتوب بالعربي والإنجليزي.'),
+        ('4', 'نموذج', 'OpenRouter (موديل مجاني)، JSON بمخطط ثابت، temperature=0، تحقق صارم، بكاش بالهاش.'),
+        ('5', 'دمج', 'الدرجة = أقل من 100 من (قواعد + نقاط النموذج). النموذج أقصى 60 نقطة.'),
+        ('6', 'قرار', '3 ردود مقترحة + ملخص للمشرف. مفيش إرسال تلقائي. تصعيد عند 70.')
+      ] %}
+      <div class="row" style="gap:14px;align-items:flex-start">
+        <span class="step-num">{{ step }}</span>
+        <div><b>{{ title }}</b><p class="small muted" style="margin:4px 0 0">{{ body }}</p></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col" style="gap:14px">
+    <div class="card">
+      <div class="head"><h3>مخطط الـJSON المطلوب</h3></div>
+      <div class="body">
+        <pre class="snippet mono" style="white-space:pre-wrap">{
+  "emotion": {"anger": 0-100,
+              "frustration": 0-100,
+              "satisfaction": 0-100},
+  "intent": "cancel|refund|complaint|inquiry|thanks",
+  "urgency": 0-100,
+  "escalate": true|false,
+  "reasons": [{"label": "...", "pts": 0}],
+  "trend": "rising|flat|falling",
+  "suggested_replies": ["...", "...", "..."],
+  "summary": "..."
+}</pre>
+        <p class="tiny muted" style="margin-top:8px">أي حقل غلط بيترمي. أي رد مش JSON = النموذج غير متاح، والقواعد بتكمل.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head"><h3>ضمانات التشغيل</h3></div>
+      <div class="body col small" style="gap:8px">
+        <div class="kv row between"><span>مهلة الطلب</span><b>20 ثانية</b></div>
+        <div class="kv row between"><span>محاولات</span><b>1 + إعادة</b></div>
+        <div class="kv row between"><span>ميزانية يومية</span><b>2000 مكالمة</b></div>
+        <div class="kv row between"><span>بكاش</span><b>sha256(نوع:نسخة:نص)</b></div>
+        <div class="kv row between"><span>لو وقع</span><b>قواعد فقط، بدون توقف</b></div>
+        <p class="tiny muted">المفتاح سيرفر-سايد. المتصفح عمره ما بيكلم المزوّد.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="body">
+        <h3>ليه القواعد الأول؟</h3>
+        <p class="small muted">عشان النتيجة تفضل قابلة للتفسير والتكرار. لو المشرف سأل «ليه الرسالة دي 88؟» لازم يكون في جواب مكتوب، مش «النموذج شاف كده».</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

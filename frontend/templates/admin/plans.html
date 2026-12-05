@@ -1,0 +1,31 @@
+{% extends 'admin/layout.html' %}
+{% block title %}الباقات{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <h1>الباقات</h1>
+  <a class="btn small" href="{{ url_for('platform.revenue') }}">تعديل الأسعار</a>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">
+  {% for plan in plans %}
+  <div class="card">
+    <div class="head"><h3>{{ plan.name_ar }}</h3>{% if plan.slug == 'growth' %}<span class="badge teal">مميز</span>{% endif %}</div>
+    <div class="body col" style="gap:10px">
+      <div class="row between">
+        <span class="small muted">السعر</span>
+        <b>{{ plan.price_monthly|egp }}</b>
+      </div>
+      <div class="row between"><span class="small muted">مستخدمين</span><b>{{ plan.seat_limit }}</b></div>
+      <div class="row between"><span class="small muted">محادثات</span><b>{{ plan.conv_limit }}</b></div>
+      <div class="row between"><span class="small muted">تجربة</span><b>{{ plan.trial_days }} يوم</b></div>
+      <ul class="list small" style="gap:4px">
+        {% for feature in plan.features %}
+        <li class="list-item" style="padding:4px 0;border:none">✓ {{ feature }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p class="tiny muted" style="margin-top:12px">تغيير السعر هنا بيأثر على التسجيلات الجديدة فقط. الاشتراكات الحالية بتحتفظ بسعرها.</p>
+{% endblock %}

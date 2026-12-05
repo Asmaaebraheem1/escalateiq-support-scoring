@@ -1,0 +1,37 @@
+{% extends 'app/layout.html' %}
+{% block title %}التصعيدات — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>صندوق التصعيدات</h1>
+    <p class="muted small">المحادثات اللي عدّت العتبة. راجع السبب، اقرأ الملخص، وقرر.</p>
+  </div>
+  <span class="badge critical">{{ conversations|length }} حالة</span>
+</div>
+
+<div class="col" style="gap:12px">
+  {% for convo in conversations %}
+  <div class="card">
+    <div class="head">
+      <div class="row" style="gap:10px">
+        <span class="score s{{ convo.level }}">{{ convo.score }}</span>
+        <div>
+          <b>{{ convo.visitor_name or convo.visitor_ref }}</b>
+          <div class="tiny muted">{{ convo.subject or 'بدون موضوع' }} · {{ convo.last_visitor_at|timeago }}</div>
+        </div>
+      </div>
+      <div class="row" style="gap:8px">
+        <a class="btn small" href="{{ url_for('inbox.conversation', conversation_id=convo.id) }}">افتح</a>
+        <form class="inline-form" method="post" action="{{ url_for('inbox.status', conversation_id=convo.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="resolved">
+          <button class="btn small primary" type="submit">تم الحل</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card"><div class="empty">مفيش تصعيدات دلوقتي. ده خبر حلو — أو إن القواعد محتاجة تعديل.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

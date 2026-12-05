@@ -1,0 +1,68 @@
+{% extends 'app/layout.html' %}
+{% block title %}التحليلات — EscalateIQ{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>التحليلات</h1>
+    <p class="muted small">مين بيصعّد، ليه، وإيه اللي بيتكرر.</p>
+  </div>
+  <a class="btn small" href="{{ url_for('inbox.export_csv') }}">تنزيل CSV</a>
+</div>
+
+{% set k = report.kpis %}
+<div class="row wrap" style="gap:10px;margin-bottom:16px">
+  <div class="card stat"><span class="tiny muted">محادثات</span><b>{{ k.total }}</b></div>
+  <div class="card stat"><span class="tiny muted">مُصعّدة</span><b>{{ k.escalated }}</b></div>
+  <div class="card stat"><span class="tiny muted">مغلقة</span><b>{{ k.resolved }}</b></div>
+  <div class="card stat"><span class="tiny muted">متوسط الدرجة</span><b>{{ k.avg_score }}</b></div>
+  <div class="card stat"><span class="tiny muted">تغطية النموذج</span><b>{{ k.model_share }}%</b></div>
+  <div class="card stat"><span class="tiny muted">دقة الالتقاط</span><b>{{ k.accuracy if k.accuracy is not none else '—' }}{% if k.accuracy is not none %}%{% endif %}</b></div>
+</div>
+
+<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card">
+    <div class="head"><h3>أكتر أسباب التصعيد</h3></div>
+    <div class="body bar-list">
+      {% set top = report.reasons[0].count if report.reasons else 1 %}
+      {% for reason in report.reasons %}
+      <div class="bar-row">
+        <span class="small">{{ reason.label }}</span>
+        <div class="bar"><span style="width: {{ (reason.count / top * 100)|round|int }}%"></span></div>
+        <b class="tiny">{{ reason.count }}</b>
+      </div>
+      {% else %}
+      <p class="small muted">مفيش تحليلات كافية بعد.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h3>النية</h3></div>
+    <div class="body col" style="gap:8px">
+      {% for intent, count in report.intents.items() %}
+        <div class="kv row between"><span class="small">{{ intent|intent_label }}</span><b>{{ count }}</b></div>
+      {% else %}
+        <p class="small muted">—</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="head"><h3>المحادثات يوم بيوم</h3></div>
+  <div class="body row wrap" style="gap:8px;align-items:flex-end;min-height:140px">
+    {% set peak = (report.per_day.values()|list|max) if report.per_day else 1 %}
+    {% for day, count in report.per_day.items() %}
+      <div class="col center" style="gap:6px">
+        <div class="bar" style="width:22px;height:100px;display:flex;align-items:flex-end">
+          <span style="height: {{ (count / (peak or 1) * 100)|round|int }}%"></span>
+        </div>
+        <span class="tiny muted">{{ day }}</span>
+        <span class="tiny">{{ count }}</span>
+      </div>
+    {% else %}
+      <p class="small muted">—</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'admin/layout.html' %}
+{% block title %}العملاء{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <h1>مساحات العمل</h1>
+  <span class="badge neutral">{{ tenants|length }}</span>
+</div>
+
+<div class="card">
+  <div class="table">
+    <div class="table-head row">
+      <span style="flex:1.6">الشركة</span>
+      <span style="flex:.7">القطاع</span>
+      <span style="flex:.9">الباقة</span>
+      <span style="flex:.9">الحالة</span>
+      <span style="flex:.9">التاريخ</span>
+      <span style="flex:1.4">إجراءات</span>
+    </div>
+    {% for tenant in tenants %}
+    <div class="table-row row" style="align-items:center">
+      <span style="flex:1.6">
+        <b class="small">{{ tenant.name_ar }}</b>
+        <div class="tiny muted mono">{{ tenant.slug }}</div>
+      </span>
+      <span style="flex:.7" class="small muted">{{ tenant.sector }}</span>
+      <span style="flex:.9" class="small">
+        {% set plan = plans|selectattr('id','equalto', tenant.plan_id)|first %}
+        {{ plan.name_ar if plan else '—' }}
+      </span>
+      <span style="flex:.9">
+        <form class="inline-form" method="post" action="{{ url_for('platform.tenant_status', tenant_id=tenant.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select class="input" name="status" onchange="this.form.submit()" style="min-height:32px">
+            {% for state in ['trial','active','paused','canceled'] %}
+              <option value="{{ state }}" {{ 'selected' if tenant.status == state }}>{{ state }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </span>
+      <span style="flex:.9" class="tiny muted">{{ tenant.created_at.strftime('%d/%m/%Y') }}</span>
+      <span style="flex:1.4">
+        <a class="btn small ghost" href="{{ url_for('platform.impersonate', tenant_id=tenant.id) }}">فتح المساحة</a>
+      </span>
+    </div>
+    {% else %}
+    <div class="empty">مفيش مساحات مسجلة.</div>
+    {% endfor %}
+  </div>
+</div>
+<p class="tiny muted" style="margin-top:10px">«فتح المساحة» بيدخلك جوّه المساحة بدون كلمة مرور — للدعم فقط، وكل فتح بيتسجل في الـaudit.</p>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'admin/layout.html' %}
+{% block title %}الإيرادات{% endblock %}
+{% block pane %}
+<div class="page-head">
+  <div>
+    <h1>الإيرادات والباقات</h1>
+    <p class="muted small">MRR محسوب من الاشتراكات النشطة. السعر هنا هو نفس السعر اللي بيظهر للعميل.</p>
+  </div>
+  <span class="badge teal">{{ mrr|egp }} / شهر</span>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">
+  {% for plan in plans %}
+  <div class="card">
+    <div class="head"><h3>{{ plan.name_ar }}</h3><span class="badge neutral">{{ plan.slug }}</span></div>
+    <div class="body">
+      <form method="post" action="{{ url_for('platform.update_plan', plan_id=plan.id) }}" class="col" style="gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="col" style="gap:6px">
+          <span class="small bold">السعر الشهري (ج.م.)</span>
+          <input class="input" type="number" name="price" value="{{ plan.price_monthly }}" min="0">
+          {% if not plan.price_monthly %}<span class="tiny muted">0 = «تواصل معنا»</span>{% endif %}
+        </label>
+        <label class="col" style="gap:6px">
+          <span class="small bold">حد المستخدمين</span>
+          <input class="input" type="number" name="seats" value="{{ plan.seat_limit }}" min="1">
+        </label>
+        <button class="btn small primary" type="submit">تحديث</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="head"><h3>الفواتير</h3></div>
+  <div class="table">
+    <div class="table-head row"><span style="flex:1">الرقم</span><span style="flex:.8">المساحة</span><span style="flex:.7">المبلغ</span><span style="flex:.6">الحالة</span><span style="flex:.8">التاريخ</span></div>
+    {% for invoice in invoices %}
+    <div class="table-row row">
+      <span style="flex:1" class="mono tiny">{{ invoice.number }}</span>
+      <span style="flex:.8" class="tiny muted">#{{ invoice.tenant_id }}</span>
+      <span style="flex:.7" class="small">{{ invoice.amount|egp }}</span>
+      <span style="flex:.6"><span class="badge {{ 'normal' if invoice.status == 'paid' else 'watch' }}">{{ invoice.status }}</span></span>
+      <span style="flex:.8" class="tiny muted">{{ invoice.issued_at.strftime('%d/%m/%Y') }}</span>
+    </div>
+    {% else %}
+    <div class="empty">مفيش فواتير.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
