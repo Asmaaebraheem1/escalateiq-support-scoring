@@ -24,3 +24,7 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# node tooling (only used by scripts/record-demo.js)
+node_modules/
+demo-video/
