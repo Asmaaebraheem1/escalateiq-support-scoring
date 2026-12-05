@@ -1,5 +1,10 @@
 # EscalateIQ — escalation-risk scoring for Arabic support teams
 
+> **New here?** Start with [START-HERE.md](START-HERE.md) (3 minutes) and
+> [EXPLAINER.md](EXPLAINER.md) (the full walkthrough, including a deep dive on
+> the AI layer: the prompt, the exact request body, the response contract, and
+> what happens when the provider is down).
+
 A support message arrives in Egyptian Arabic. The system answers one question
 fast: **how close is this customer to leaving, and why?** Every message gets a
 score from 0 to 100, a list of point-weighted reasons in plain Arabic, the
@@ -82,7 +87,9 @@ No `AI_API_KEY`? That is a supported mode: the badge in the model lab says
 ## Endpoints worth clicking
 
 - `/` marketing page, `/pricing`, `/simulator` (stateless, rules only)
+- `/map` every route in one page, `/tour` a six-screen walkthrough
 - `/how-ai-works` the full pipeline, including the JSON contract
+- `/demo-site` a fake customer site with the real widget installed
 - `/app/` agent desk, `/app/conversation/<id>` reasons + drafts
 - `/app/rules` rule builder, `/app/rules` replay, `/app/simulator` test box
 - `/app/analytics` top reasons, intents, daily volume, CSV export

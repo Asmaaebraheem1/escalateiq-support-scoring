@@ -1,0 +1,24 @@
+{
+  "name": "escalateiq-edu",
+  "version": "1.0.0",
+  "description": "A support message arrives in Egyptian Arabic. The system answers one question fast: **how close is this customer to leaving, and why?** Every message gets a score from 0 to 100, a list of point-weighted reasons in plain Arabic, the detected intent and emotions, three reply drafts, and — for supervisors — a short summary. A human always sends the reply. Nothing is auto-sent.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Asmaaebraheem1/escalateiq-support-scoring.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Asmaaebraheem1/escalateiq-support-scoring/issues"
+  },
+  "homepage": "https://github.com/Asmaaebraheem1/escalateiq-support-scoring#readme",
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
