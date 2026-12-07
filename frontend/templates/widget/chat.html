@@ -50,7 +50,7 @@
       align-self: center; background: #eef1f4; color: var(--muted);
       font-size: 11px; padding: 4px 10px; border-radius: 99px; max-width: 92%;
     }
-    .typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+    .typing { display: none; }
     .typing span {
       width: 6px; height: 6px; border-radius: 50%; background: #b7c3cd;
       animation: blink 1.2s infinite;
@@ -119,9 +119,11 @@
   var send = document.getElementById('send');
   var token = null;
   var seen = {};
+  var pending = [];   // bodies echoed locally, so poll() does not draw them twice
   var lastId = 0;
   var pollTimer = null;
-  var typingEl = null;
+  var pingEl = null;
+  var pingTimer = null;
 
   function bubble(sender, body) {
     var el = document.createElement('div');
@@ -140,17 +142,19 @@
     log.scrollTop = log.scrollHeight;
   }
 
-  function showTyping(on) {
-    if (on && !typingEl) {
-      typingEl = document.createElement('div');
-      typingEl.className = 'msg visitor typing';
-      typingEl.innerHTML = '<span></span><span></span><span></span>';
-      log.appendChild(typingEl);
-      log.scrollTop = log.scrollHeight;
-    } else if (!on && typingEl) {
-      typingEl.remove();
-      typingEl = null;
-    }
+  function showPing(text) {
+    // An honest "sent" note. No fake "someone is typing" — a real agent is
+    // not necessarily there, and implying it would be a lie to the customer.
+    if (pingEl) { pingEl.remove(); }
+    clearTimeout(pingTimer);
+    pingEl = document.createElement('div');
+    pingEl.className = 'msg system';
+    pingEl.textContent = text;
+    log.appendChild(pingEl);
+    log.scrollTop = log.scrollHeight;
+    pingTimer = setTimeout(function () {
+      if (pingEl) { pingEl.remove(); pingEl = null; }
+    }, 2600);
   }
 
   function closeChat() {
@@ -164,11 +168,24 @@
     textarea.style.height = Math.min(textarea.scrollHeight, 110) + 'px';
   }
 
-  function start() {
-    fetch('/w/' + KEY + '/session', {
+  function jsonBody(payload) {
+    // Explicit UTF-8 bytes. A bare "application/json" header lets some
+    // browsers pick a legacy charset, which turns Arabic into mojibake before
+    // it ever reaches the server (and then every score comes out 0).
+    return new TextEncoder().encode(JSON.stringify(payload));
+  }
+
+  function post(url, payload) {
+    return fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ visitor: localStorage.getItem('eiq:ref') || undefined })
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: jsonBody(payload)
+    });
+  }
+
+  function start() {
+    post('/w/' + KEY + '/session', {
+      visitor: localStorage.getItem('eiq:ref') || undefined
     })
       .then(function (r) { return r.json(); })
       .then(function (payload) {
@@ -187,16 +204,18 @@
       .then(function (r) { return r.json(); })
       .then(function (payload) {
         if (!payload.ok) return;
-        var incomingAgent = false;
         payload.data.forEach(function (row) {
           if (seen[row.id]) return;
           seen[row.id] = true;
-          if (row.id <= lastId && row.sender === 'visitor') return;
           lastId = Math.max(lastId, row.id);
-          if (row.sender === 'agent') { incomingAgent = true; }
+          if (row.sender !== 'agent') {
+            // The visitor's own message: if we already echoed it locally, do
+            // not draw it a second time — just drop the pending marker.
+            var at = pending.indexOf(row.text);
+            if (at >= 0) { pending.splice(at, 1); return; }
+          }
           bubble(row.sender, row.text);
         });
-        if (incomingAgent) showTyping(false);
       })
       .catch(function () { /* a dropped poll retries on the next tick */ });
   }
@@ -208,18 +227,17 @@
     textarea.value = '';
     autoGrow();
     send.disabled = true;
+    pending.push(body);
     bubble('visitor', body);
-    fetch('/w/' + KEY + '/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: token, text: body })
-    })
+    post('/w/' + KEY + '/messages', { token: token, text: body })
       .then(function (r) { return r.json(); })
       .then(function (payload) {
         if (!payload.ok) {
+          var at = pending.indexOf(body);
+          if (at >= 0) { pending.splice(at, 1); }
           note(((payload.error || {}).message) || 'الرسالة ما وصلتش، جرّب تاني.');
         } else {
-          showTyping(true);
+          showPing('تم إرسال رسالتك');
         }
         poll();
       })

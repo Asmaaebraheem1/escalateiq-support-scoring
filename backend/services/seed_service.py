@@ -95,12 +95,19 @@ def _user(email: str, name: str, password: str, platform: bool = False) -> User:
 
 
 def _workspace(owner: User, company: str, sector: str, plan_slug: str) -> Tenant:
-    tenant = Tenant.query.filter_by(slug=auth_service.slugify(company)).first()
+    """Find the workspace, or create it exactly once.
+
+    ``create_tenant`` appends a numeric suffix when the slug is taken, so a
+    second ``seed`` run would build a *new* workspace called «Noor Telecom» and
+    leave the demo conversations behind in the old one. Looking the workspace up
+    by name as well keeps re-seeding idempotent.
+    """
+    tenant = Tenant.query.filter(
+        db.or_(Tenant.slug == auth_service.slugify(company), Tenant.name_ar == company)
+    ).first()
     if tenant is None:
         tenant = auth_service.create_tenant(owner=owner, company=company, sector=sector)
-        billing_service.checkout(
-            tenant_id=tenant.id, plan_slug=plan_slug, seats=3
-        )
+        billing_service.checkout(tenant_id=tenant.id, plan_slug=plan_slug, seats=3)
         tenant.status = "active"
         db.session.commit()
     return tenant
@@ -166,6 +173,8 @@ def seed_everything() -> None:
     tenant = _workspace(admin, "Noor Telecom", "telecom", "growth")
     second = _workspace(owner, "Cairo Bank", "banking", "enterprise")
 
+    # The two seed users must live in the same workspace as the demo admin,
+    # otherwise their logins land on an empty desk.
     workspace_service.add_membership_silently(tenant.id, supervisor, "supervisor")
     workspace_service.add_membership_silently(tenant.id, agent, "agent")
 

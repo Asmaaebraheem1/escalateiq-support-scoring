@@ -10,6 +10,7 @@ production, so a slow model provider never makes the visitor wait.
 
 from __future__ import annotations
 
+import json
 from urllib.parse import urlparse
 
 from flask import (
@@ -27,6 +28,34 @@ from services import audit_service, conversation_service
 from web.security import HttpError, decode_visitor, rate_limited, visitor_token
 
 bp = Blueprint("widget", __name__)
+
+
+def _json_payload() -> dict:
+    """Read the request body as UTF-8, whatever the browser claims.
+
+    ``request.get_json()`` trusts the charset in the Content-Type header, and
+    some browsers send none or a legacy one for XHR/fetch. Arabic then arrives
+    as mojibake, the lexicons match nothing, and every conversation scores 0.
+    The widget is the one place this can happen, so it decodes the bytes here.
+    """
+    raw = request.get_data(cache=True) or b""
+    if not raw:
+        return {}
+    try:
+        decoded = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        # Last resort: the browser really did transcode it. cp1252 is what
+        # Chrome/Edge fall back to, so decode that and repair the double-encode.
+        decoded = raw.decode("cp1252", errors="replace")
+        try:
+            decoded = decoded.encode("cp1252").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            pass
+    try:
+        payload = json.loads(decoded)
+    except json.JSONDecodeError:
+        return {}
+    return payload if isinstance(payload, dict) else {}
 
 
 def _channel_or_404(public_key: str) -> Channel:
@@ -60,11 +89,14 @@ def _analyzer():
 
 @bp.get("/embed.js")
 def embed_script():
-    response = Response(
-        send_from_directory(
-            current_app.static_folder, "embed.js", mimetype="application/javascript"
-        ).get_data(),
-        mimetype="application/javascript",
+    """The loader a customer site drops in with a single script tag.
+
+    ``send_from_directory`` hands back a passthrough response; calling
+    ``.get_data()`` on it raises, so the file is returned as-is and the cache
+    header is set on the response instead.
+    """
+    response = send_from_directory(
+        current_app.static_folder, "embed.js", mimetype="application/javascript"
     )
     response.headers["Cache-Control"] = "public, max-age=300"
     return response
@@ -89,7 +121,7 @@ def start_session(key: str):
     ):
         raise HttpError("محاولات كثيرة، استنى دقيقة", 429, "rate_limited")
 
-    payload = request.get_json(silent=True) or {}
+    payload = _json_payload()
     conversation = conversation_service.open_conversation(
         channel=channel,
         visitor_ref=str(payload.get("visitor") or "anon")[:64],
@@ -120,7 +152,7 @@ def send_message(key: str):
     ):
         raise HttpError("محاولات كثيرة، استنى دقيقة", 429, "rate_limited")
 
-    payload = request.get_json(silent=True) or {}
+    payload = _json_payload()
     body = (payload.get("text") or "").strip()
     if not body:
         raise HttpError("الرسالة فاضية", 422, "empty_message")

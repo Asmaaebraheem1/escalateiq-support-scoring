@@ -1,0 +1,29 @@
+{
+  "points": {
+    "external_threat": 70,
+    "cancellation": 55,
+    "fraud": 25,
+    "repeated": 30,
+    "refund": 10,
+    "intent_complaint": 20
+  },
+  "thresholds": {
+    "watch": 25,
+    "escalate": 51
+  },
+  "method": "LinearRegression of expected level (0-3) on binary signal presence, scaled so the strongest signal = 70 points.",
+  "cross_validation": {
+    "scheme": "RepeatedStratifiedKFold 5x8",
+    "fitted": {
+      "accuracy": 0.504,
+      "accuracy_std": 0.08,
+      "macro_f1": 0.419,
+      "critical_recall": 0.75
+    },
+    "shipped": {
+      "accuracy": 0.267,
+      "macro_f1": 0.144,
+      "critical_recall": 0.0
+    }
+  }
+}

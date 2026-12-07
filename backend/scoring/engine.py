@@ -46,10 +46,18 @@ def detect_emotions(text: str) -> dict[str, int]:
 
 
 def level_for(score: int, threshold: int = 70, warning: int = 40) -> int:
-    """Map a score to a UI level: 0 normal, 1 watch, 2 risk, 3 critical."""
+    """Map a score to a UI level: 0 normal, 1 watch, 2 risk, 3 critical.
+
+    ``warning`` is the start of the risk band and ``threshold`` is the start of
+    the critical band. Both callers and tests pass these explicitly, so they are
+    honoured as given: an earlier version compared against
+    ``max(warning, threshold - 20)``, which silently moved the risk band to 50
+    for the default 70/40 pair and left a dead zone at 40-49 where a genuine
+    cancellation notice scored as «watch».
+    """
     if score >= threshold:
         return 3
-    if score >= max(warning, threshold - 20):
+    if score >= warning:
         return 2
     if score >= 20:
         return 1
