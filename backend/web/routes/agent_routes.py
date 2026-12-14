@@ -57,12 +57,26 @@ def desk():
     status = request.args.get("status")
     if status not in STATUSES:
         status = None
+
+    # A frontline agent gets their own queue plus whatever nobody picked up.
+    # Managers and supervisors keep the whole workspace: that is their job.
+    mine = None
+    if g.get("role") == "agent" and g.get("user") is not None:
+        mine = g.user.id
+
     return render_template(
         "app/desk.html",
-        conversations=conversation_service.queue(tenant_id, status=status, limit=100),
+        conversations=conversation_service.queue(
+            tenant_id,
+            status=status,
+            limit=100,
+            mine=mine,
+            include_unassigned=mine is not None,
+        ),
         stats=conversation_service.queue_stats(tenant_id),
         status=status,
         suggestions_by_conversation={},
+        my_queue=mine is not None,
     )
 
 

@@ -28,3 +28,5 @@ Thumbs.db
 # node tooling (only used by scripts/record-demo.js)
 node_modules/
 demo-video/
+local.log
+backend/*.log

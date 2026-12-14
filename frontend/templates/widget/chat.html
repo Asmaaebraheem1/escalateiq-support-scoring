@@ -171,7 +171,7 @@
   function jsonBody(payload) {
     // Explicit UTF-8 bytes. A bare "application/json" header lets some
     // browsers pick a legacy charset, which turns Arabic into mojibake before
-    // it ever reaches the server (and then every score comes out 0).
+    // it ever reaches the server.
     return new TextEncoder().encode(JSON.stringify(payload));
   }
 

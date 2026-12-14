@@ -84,6 +84,11 @@ class Settings:
     MODEL_WEIGHT = _number("MODEL_WEIGHT", 60)  # max points the model may add
 
     # widget
+    # Behind nginx the Host header often loses the port (``$host`` drops it), so
+    # ``request.url_root`` would produce ``http://ip/embed.js`` and the browser
+    # would fetch nothing. Setting PUBLIC_BASE_URL pins the address the snippet
+    # must point at, whatever the proxy does.
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
     WIDGET_RATE_LIMIT = _number("WIDGET_RATE_LIMIT", 30)  # messages / minute / ip
     WIDGET_SESSION_LIMIT = _number("WIDGET_SESSION_LIMIT", 10)  # new chats / minute / ip
     VISITOR_TOKEN_HOURS = _number("VISITOR_TOKEN_HOURS", 12)

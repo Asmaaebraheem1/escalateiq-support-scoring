@@ -62,8 +62,8 @@ def test_rules_and_lexicon_add_up_to_the_score_sheet():
     sheet = engine.score(
         clean("هالغي الاشتراك"), {"intent": "cancel"}, [rule]
     )
-    # cancellation signal (35) + tenant rule (20)
-    assert sheet.total == 55
+    # cancellation signal (60) + tenant rule (20)
+    assert sheet.total == 80
     assert {hit.source for hit in sheet.hits} == {"base", "tenant"}
 
 

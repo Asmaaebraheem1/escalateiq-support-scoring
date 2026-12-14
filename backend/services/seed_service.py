@@ -183,6 +183,18 @@ def seed_everything() -> None:
         for spec in CONVERSATIONS:
             _conversation(tenant, spec)
 
+    # Give the agent a real queue. Without this the agent login is correct but
+    # the desk is empty, which reads as a broken screen rather than a role.
+    if Conversation.query.filter_by(tenant_id=tenant.id, assigned_to=agent.id).count() == 0:
+        for convo in (
+            Conversation.query.filter_by(tenant_id=tenant.id)
+            .order_by(Conversation.score.desc())
+            .limit(2)
+            .all()
+        ):
+            convo.assigned_to = agent.id
+        db.session.commit()
+
     if Lead.query.count() == 0:
         for company, contact, sector, stage in [
             ("Vodafone Egypt", "هبة منصور", "telecom", 3),

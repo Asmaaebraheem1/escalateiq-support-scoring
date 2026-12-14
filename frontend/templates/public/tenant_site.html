@@ -14,9 +14,12 @@
     .site-nav a { color: var(--body); font-size: 14px; font-weight: 600; }
     .bundle { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
     .bundle b.price { display: block; font-size: 26px; margin: 8px 0; }
-    .demo-tip { position: fixed; bottom: 22px; right: 22px; max-width: 280px; background: #12202b; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.7; z-index: 998; box-shadow: 0 10px 26px rgba(18,32,43,.25); }
+    .demo-tip { position: fixed; bottom: 22px; right: 22px; max-width: 290px; background: #12202b; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.7; z-index: 998; box-shadow: 0 10px 26px rgba(18,32,43,.25); }
     .demo-tip b { color: #7fd0d8; }
     .demo-tip button { background: none; border: 0; color: #9fb1bf; font-size: 11px; cursor: pointer; padding: 0; margin-top: 6px; }
+    .chat-callout { background: #eaf6f7; border: 1px solid #bfe3e6; border-radius: 14px; padding: 18px 20px; margin-top: 26px; }
+    .chat-callout b { color: #0e6f7a; }
+    .chat-callout .arrow { font-size: 20px; color: #0e6f7a; }
   </style>
 </head>
 <body style="background:#fff">
@@ -57,6 +60,21 @@
   <p class="tiny muted" style="margin-top:16px">
     الصفحة دي موقع وهمي لعرض الويدجت الحقيقي. كل الأرقام والأسماء من نسج الخيال.
   </p>
+
+  {% if sample_key %}
+  <div class="chat-callout row between wrap" style="gap:14px;align-items:center">
+    <div>
+      <b>جرّب الشات دلوقتي 👈</b>
+      <p class="small muted" style="margin:6px 0 0">
+        فيه زر دائري بلون الشركة في <b>ركن الصفحة</b> (تحت على الشمال). اضغط عليه، ابعت رسالة،
+        وبعدها افتح <a class="link" href="{{ url_for('inbox.desk') }}">لوحة الموظف</a> وشوف
+        الدرجة والأسباب اللي وصلت.<br>
+        ده نفس <span class="mono">embed.js</span> اللي بيركب على أي موقع حقيقي.
+      </p>
+    </div>
+    <button class="btn primary" type="button" onclick="openDemoChat()">افتح الشات</button>
+  </div>
+  {% endif %}
 </section>
 
 <div class="demo-tip" id="demoTip">
@@ -67,7 +85,19 @@
 </div>
 
 {% if sample_key %}
-  <script src="{{ request.url_root.rstrip('/') }}/embed.js" data-key="{{ sample_key }}" data-lang="ar" data-position="left" async></script>
+  <script src="{{ public_base_url }}/embed.js" data-key="{{ sample_key }}" data-lang="ar" data-position="left" async></script>
+  <script>
+    // Clicking the callout button opens the real widget, so the demo never
+    // needs a second, fake chat window.
+    function openDemoChat(tries) {
+      tries = tries || 0;
+      if (window.EscalateIQ) { window.EscalateIQ.open(); return; }
+      var launcher = document.querySelector('[data-escalateiq-launcher]');
+      if (launcher) { launcher.click(); return; }
+      // The script may still be loading; retry briefly instead of failing.
+      if (tries < 25) setTimeout(function () { openDemoChat(tries + 1); }, 200);
+    }
+  </script>
 {% else %}
   <div class="demo-tip" style="bottom:auto;top:100px">
     مفيش قناة مفعّلة. شغّل <span class="mono">flask seed</span> وبعدين اعمل تحديث للصفحة.

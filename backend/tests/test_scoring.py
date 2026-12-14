@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from scoring import engine, pii
+from scoring.lexicon import BASE_SIGNALS, INTENT_POINTS
 from scoring.text import clean, has_any, normalize
 
 
@@ -69,10 +70,45 @@ def test_score_is_capped_at_100():
         "الغي فسخ العقد احتيال نصب خصم غلط استرداد"
     )
     sheet = engine.score(clean(text), {"intent": "cancel"})
-    # 25 threat + 30 fraud + 8 refund + 35 cancellation (the intent is not
-    # added twice once the cancellation signal already fired)
-    assert sheet.total == 98
+    # 70 threat + 40 fraud + 10 refund + 60 cancellation would be 180, and the
+    # intent must not be added twice once the cancellation signal fired
+    assert sheet.total == 100
     assert sheet.total <= 100
+
+
+def test_weights_match_the_fitted_table():
+    """The shipped weights must be the ones scripts/fit_weights.py produced.
+
+    This is the regression guard for the professor's question «where do the
+    weights come from»: if somebody hand-edits a number, the test fails and the
+    fitted table has to be regenerated.
+    """
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "data" / "fitted_weights.json"
+    if not path.exists():
+        pytest.skip("fitted_weights.json not generated")
+
+    fitted = json.loads(path.read_text(encoding="utf-8"))["points"]
+    shipped = {signal.key: signal.points for signal in BASE_SIGNALS}
+    for key, expected in fitted.items():
+        if key == "intent_complaint":
+            assert INTENT_POINTS["complaint"] == expected, key
+        else:
+            assert shipped[key] == expected, f"{key}: shipped {shipped[key]} != fitted {expected}"
+
+
+def test_fitted_thresholds_are_the_documented_ones():
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "data" / "fitted_weights.json"
+    if not path.exists():
+        pytest.skip("fitted_weights.json not generated")
+    thresholds = json.loads(path.read_text(encoding="utf-8"))["thresholds"]
+    assert engine.level_for(thresholds["watch"], 70, thresholds["watch"]) == 2
+    assert engine.level_for(thresholds["escalate"], thresholds["escalate"], thresholds["watch"]) == 3
 
 
 def test_repeated_complaint_gets_a_boost():
@@ -126,7 +162,9 @@ def test_fraud_pseudo_intent_matches_the_lexicon():
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize(
     "score,expected",
-    [(0, 0), (19, 0), (20, 1), (39, 1), (50, 2), (69, 2), (70, 3), (100, 3)],
+    # warning=40 is honoured as given: the risk band starts at 40, not at 50
+    [(0, 0), (19, 0), (20, 1), (39, 1), (40, 2), (49, 2), (50, 2), (69, 2),
+     (70, 3), (100, 3)],
 )
 def test_level_boundaries(score, expected):
     assert engine.level_for(score, threshold=70, warning=40) == expected

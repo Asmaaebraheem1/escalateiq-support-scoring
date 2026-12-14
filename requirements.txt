@@ -1,0 +1,8 @@
+# Production entrypoint for hosts that read the project root (gunicorn, Render,
+# Railway, the pyapp deploy script on the OVH VPS...).
+#
+# The real dependency list lives next to the code it belongs to.
+-r backend/requirements.txt
+
+# WSGI server used by the deploy target (harmless locally).
+gunicorn>=21.2

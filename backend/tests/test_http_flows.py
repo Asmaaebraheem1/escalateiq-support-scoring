@@ -18,8 +18,8 @@ def test_public_simulator_scores_a_message(client):
     )
     assert response.status_code == 200
     page = response.get_data(as_text=True)
-    # threat (25) + complaint intent (20), and the reason must be spelled out
-    assert "45" in page
+    # threat (70) + fraud (40) capped at 100, and the reason must be spelled out
+    assert "100" in page
     assert "بيهدد" in page
 
 

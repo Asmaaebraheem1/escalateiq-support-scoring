@@ -18,6 +18,7 @@
     if (frame) return;
     launcher = document.createElement('button');
     launcher.setAttribute('aria-label', 'Open support chat');
+    launcher.setAttribute('data-escalateiq-launcher', '');
     launcher.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>';
     launcher.style.cssText = [
       'position:fixed', 'bottom:22px', position + ':22px', 'width:56px', 'height:56px',

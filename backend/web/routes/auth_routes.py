@@ -61,11 +61,67 @@ def login():
             meta={"role": role},
         )
         flash(f"أهلاً {user.name}", "ok")
-        target = "platform.overview" if user.is_platform_admin else "inbox.desk"
-        if tenant is None and not user.is_platform_admin:
+        # Land each role where its work actually starts. An agent who is dropped
+        # on the manager's inbox sees everything and assumes there is one
+        # account for everybody.
+        if user.is_platform_admin:
+            target = "platform.overview"
+        elif role == "supervisor":
+            target = "inbox.supervisor"
+        elif tenant is None:
             target = "auth.onboarding"
+        else:
+            target = "inbox.desk"
         return redirect(request.args.get("next") or url_for(target))
     return render_template("auth/login.html")
+
+
+@bp.route("/agent", methods=["GET", "POST"])
+def agent_login():
+    """The agents' own front door, separate from the manager's login.
+
+    Same credentials and the same session machinery — a different page, its own
+    wording, and a hard stop for anyone who is not a frontline agent in at
+    least one workspace.
+    """
+    if request.method == "POST":
+        email = request.form.get("email", "")
+        if login_rate_limited(email):
+            audit_service.record("login_failed", meta={"reason": "rate_limited"})
+            flash("محاولات كثيرة. استنى 5 دقايق وجرّب تاني.", "error")
+            return render_template("auth/agent_login.html", prefilled_email=email), 429
+        try:
+            user, tenant, role = auth_service.authenticate(
+                email, request.form.get("password", "")
+            )
+        except auth_service.AuthError as exc:
+            audit_service.record(
+                "login_failed", meta={"email": email.strip().lower()[:190]}
+            )
+            flash(str(exc), "error")
+            return render_template("auth/agent_login.html", prefilled_email=email), 400
+
+        if role not in {"agent", "supervisor"}:
+            # A manager who lands here by mistake is sent to the manager login
+            # instead of being silently granted the agent desk.
+            audit_service.record(
+                "login_failed",
+                meta={"email": email.strip().lower()[:190], "reason": "not_field_staff"},
+            )
+            flash("الحساب ده مش حساب موظف. ادخل من صفحة دخول المدير.", "error")
+            return render_template("auth/agent_login.html", prefilled_email=email), 403
+
+        login_session(user.id, tenant.id if tenant else None)
+        audit_service.record(
+            "login",
+            tenant_id=tenant.id if tenant else None,
+            user_id=user.id,
+            meta={"role": role, "via": "agent_portal"},
+        )
+        flash(f"أهلاً {user.name}", "ok")
+        return redirect(url_for("inbox.desk"))
+
+    return render_template("auth/agent_login.html")
 
 
 @bp.route("/signup", methods=["GET", "POST"])

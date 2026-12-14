@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from escalateiq_ai.worker import AnalysisWorker
 from models import (
@@ -267,10 +267,33 @@ def add_agent_message(conversation: Conversation, agent, body: str) -> Message:
 # --------------------------------------------------------------------------- #
 # Queue and reporting
 # --------------------------------------------------------------------------- #
-def queue(tenant_id: int, *, status: str | None = None, limit: int = 50) -> list[Conversation]:
+def queue(
+    tenant_id: int,
+    *,
+    status: str | None = None,
+    limit: int = 50,
+    mine: int | None = None,
+    include_unassigned: bool = False,
+) -> list[Conversation]:
+    """The inbox, ordered by risk.
+
+    ``mine`` narrows the list to one agent's own conversations plus, optionally,
+    the ones nobody has taken yet. Managers and supervisors call it without
+    those arguments and see the whole workspace.
+    """
     query = Conversation.query.filter(Conversation.tenant_id == tenant_id)
     if status:
         query = query.filter(Conversation.status == status)
+    if mine is not None:
+        if include_unassigned:
+            query = query.filter(
+                or_(
+                    Conversation.assigned_to == mine,
+                    Conversation.assigned_to.is_(None),
+                )
+            )
+        else:
+            query = query.filter(Conversation.assigned_to == mine)
     return (
         query.order_by(Conversation.score.desc(), Conversation.id.desc())
         .limit(limit)

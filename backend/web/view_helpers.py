@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from flask import g
+from flask import current_app, g, request
 
 LEVELS = {
     0: ("طبيعي", "Normal", "#2F9E62", "#E9F6EF"),
@@ -109,6 +109,24 @@ def translate(arabic: str, english: str) -> str:
     return arabic if current_locale() == "ar" else english
 
 
+def public_base_url() -> str:
+    """The absolute address the widget snippet must point at.
+
+    Precedence: an explicit ``PUBLIC_BASE_URL``, then the Host header as the
+    browser sent it (``$http_host`` keeps the port), then Flask's own
+    ``url_root``. Without the first two, a deployment behind nginx emits
+    ``http://host/embed.js`` with no port and the widget never loads.
+    """
+    configured = (current_app.config.get("PUBLIC_BASE_URL") or "").rstrip("/")
+    if configured:
+        return configured
+    host = request.headers.get("Host")
+    if host and "/" not in host:
+        scheme = request.headers.get("X-Forwarded-Proto") or request.scheme
+        return f"{scheme}://{host}".rstrip("/")
+    return request.url_root.rstrip("/")
+
+
 def inject_defaults() -> dict:
     role_level = {"agent": 1, "supervisor": 2, "admin": 3}.get(g.get("role") or "", 0)
     menu = [
@@ -126,6 +144,7 @@ def inject_defaults() -> dict:
         "is_platform_admin": g.get("is_platform_admin", False),
         "impersonating": g.get("impersonating", False),
         "ai_enabled": bool(g.get("ai_enabled", True)),
+        "public_base_url": public_base_url(),
     }
 
 

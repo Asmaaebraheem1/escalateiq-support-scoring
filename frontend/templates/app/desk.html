@@ -3,8 +3,14 @@
 {% block pane %}
 <div class="page-head">
   <div>
-    <h1>المحادثات المرتبة بالمخاطر</h1>
-    <p class="muted small">كل رسالة بتتحوّل لدرجة 0–100 مع أسبابها. القرار دايمًا بشري.</p>
+    <h1>{% if my_queue %}شغلي اليوم{% else %}المحادثات المرتبة بالمخاطر{% endif %}</h1>
+    <p class="muted small">
+      {% if my_queue %}
+        المحادثات المتعيّنة ليك والمحادثات اللي لسه محدش خدها، مرتبة بالخطورة.
+      {% else %}
+        كل رسالة بتتحوّل لدرجة 0–100 مع أسبابها. القرار دايمًا بشري.
+      {% endif %}
+    </p>
   </div>
   <div class="row" style="gap:8px">
     <a class="btn small" href="{{ url_for('rules.simulator') }}">اختبر رسالة</a>
