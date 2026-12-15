@@ -1,9 +1,12 @@
 # EscalateIQ — escalation-risk scoring for Arabic support teams
 
-> **New here?** Start with [START-HERE.md](START-HERE.md) (3 minutes) and
+> **New here?** Start with [START-HERE.md](START-HERE.md) (3 minutes),
 > [EXPLAINER.md](EXPLAINER.md) (the full walkthrough, including a deep dive on
 > the AI layer: the prompt, the exact request body, the response contract, and
-> what happens when the provider is down).
+> what happens when the provider is down), then
+> [EXPERIMENTS.md](EXPERIMENTS.md) (every experiment, with numbers) and
+> [notebooks/escalateiq_data.ipynb](notebooks/escalateiq_data.ipynb) (the data
+> notebook: where the 1403 real reviews came from and what they showed).
 
 A support message arrives in Egyptian Arabic. The system answers one question
 fast: **how close is this customer to leaving, and why?** Every message gets a
@@ -18,7 +21,9 @@ frontend/         templates + css + js (server-rendered, no build step)
 backend/          Flask app, routes, services, models, rules engine
 escalateiq_ai/    the model layer, importable on its own
 notes/            decisions and trade-offs, written while building
-scripts/          throwaway utilities (smoke tests, demo checks)
+scripts/          data collection, evaluation and smoke tests
+notebooks/        the data notebook
+data/             real reviews, labelled samples, splits, mined words
 ```
 
 The pipeline for one inbound message:
