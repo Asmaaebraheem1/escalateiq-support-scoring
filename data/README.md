@@ -66,6 +66,22 @@ What changed in `backend/scoring/lexicon.py`: a new `complaint_language` signal
 (20 pts) built from the phrases real customers actually write, money language
 added to `fraud`, and repeat phrases added to `repeated`.
 
+## Trained classifier on the star labels
+
+`scripts/ml_cv.py` / `scripts/ml_coverage.py` — TF-IDF (word 1-2 + char 2-6)
+with logistic regression, 5-fold cross-validation on all 1344 usable reviews
+(1-2★ = unhappy, 4-5★ = happy, 3★ dropped).
+
+| | accuracy | AUC |
+|---|---|---|
+| rules engine (same folds) | 80.4% | 0.843 |
+| classifier, all rows | 86.8% | 0.918 |
+| classifier, confident 83.7% of rows | **91.5%** | 0.929 |
+| classifier, confident 72.5% of rows | **93.0%** | 0.933 |
+
+Label noise (1-2★ with positive text or 5★ with negative text) is ~4.1%,
+so the ceiling is around 96%.
+
 ## Known limits
 
 - One annotator (single person). No inter-annotator agreement yet.
