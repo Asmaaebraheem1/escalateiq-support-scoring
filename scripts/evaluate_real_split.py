@@ -92,6 +92,16 @@ def main() -> None:
     print(f"exact match        : {exact}/{total}  {exact / total:.1%}")
     print(f"within one level   : {near}/{total}  {near / total:.1%}")
     print(f"keyword counter    : {baseline}/{total}  {baseline / total:.1%}")
+
+    binary = sum(
+        1
+        for row in rows
+        if (row["gold"] >= 1) == (row["predicted"] >= 1)
+    )
+    print()
+    print("binary «شكوى ولا عادي» (the question a supervisor actually asks):")
+    print(f"  accuracy         : {binary}/{total}  {binary / total:.1%}")
+    print("  level 0 = normal, level 1-2-3 = complaint")
     print()
 
     print("confusion (rows truth, cols engine):")

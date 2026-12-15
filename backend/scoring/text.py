@@ -17,6 +17,11 @@ _DIACRITICS = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
 _TATWEEL = "\u0640"
 _WHITESPACE = re.compile(r"\s+")
 _LETTER_RUN = re.compile(r"([^\W\d_])\1{2,}")
+_ARABIC_NEAR = re.compile(r"[\u0621-\u064A]")
+
+
+def _ARABIC_LETTER(value: str) -> bool:
+    return bool(value and _ARABIC_NEAR.match(value))
 _ASCII_UPPER = re.compile(r"[A-Z]+")
 _ARABIC_TO_ASCII = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
@@ -60,12 +65,37 @@ def match_form(text: str) -> str:
     return clean(text)
 
 
+def _standalone(needle: str, haystack: str) -> bool:
+    """True when ``needle`` occurs as its own word, not inside another word.
+
+    Needed for very short keywords: «سئ» folds to «سي» and was matching inside
+    «بسيطه», giving 20 undeserved points to a happy review.
+    """
+    start = 0
+    while True:
+        index = haystack.find(needle, start)
+        if index < 0:
+            return False
+        before = haystack[index - 1] if index > 0 else ""
+        after = haystack[index + len(needle)] if index + len(needle) < len(haystack) else ""
+        if _ARABIC_LETTER(before) or _ARABIC_LETTER(after):
+            start = index + 1
+            continue
+        return True
+
+
 def hits_in(haystack: str, keywords: list[str]) -> list[str]:
     """Return every keyword found in ``haystack``, in the order given."""
     prepared = match_form(haystack)
     found: list[str] = []
     for word in keywords:
-        if match_form(word) and match_form(word) in prepared:
+        needle = match_form(word)
+        if not needle:
+            continue
+        if len(needle) <= 2:
+            if _standalone(needle, prepared):
+                found.append(word)
+        elif needle in prepared:
             found.append(word)
     return found
 
